@@ -165,6 +165,7 @@ body[data-auth="in"] #login{display:none}
     <p class="muted">Blocos de 25 minutos, com pausa de 5.</p>
     <div class="timer" id="timer">25:00</div>
     <p id="timerMsg" class="muted" style="text-align:center;min-height:1.4em"></p>
+    <p id="focusLabel" class="muted" style="text-align:center"></p>
     <div class="row" style="justify-content:center">
       <button id="tStart" class="primary">Começar</button>
       <button id="tReset">Zerar</button>
@@ -197,6 +198,7 @@ const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 let tasks = load();
 let view = 'prio';
 let area = 'todas';
+let focusId = localStorage.getItem('organizador-focus') || null;
 let newDiasSel = [];
 const openTasks = new Set();
 
@@ -283,7 +285,7 @@ const lastSynced = new Map();
 
 /* Salva localmente e envia só o que mudou */
 function persist(){
-  try { localStorage.setItem(KEY, JSON.stringify(tasks)); } catch(e){}
+  try { localStorage.setItem(KEY, JSON.stringify(tasks)); localStorage.setItem('organizador-focus', focusId || ''); } catch(e){}
   if (!userId) return;
   const ids = new Set();
   const rows = [];
@@ -367,9 +369,20 @@ function initAuth(){
 
 function render(){
   resetRecurring();
+  if (focusId && !tasks.find(x => x.id === focusId)) focusId = null;
   persist();
   renderViews();
   renderList();
+  renderFocusLabel();
+}
+function renderFocusLabel(){
+  const t = tasks.find(x => x.id === focusId);
+  $('focusLabel').textContent = t ? 'Foco em: ' + t.text : 'Nenhuma tarefa vinculada. Use "Focar nesta" em uma tarefa.';
+}
+/* Conta um bloco de foco concluído na tarefa vinculada */
+function completeFocusBlock(){
+  const t = tasks.find(x => x.id === focusId);
+  if (t) { t.pomodoros = (t.pomodoros || 0) + 1; render(); }
 }
 
 /* ---------- Tema por área ---------- */
@@ -519,6 +532,8 @@ function makeItem(t){
 
   const tags = [];
   if (isOverdue(t, now)) tags.push(['Atrasada', 'late']);
+  if (focusId === t.id) tags.push(['⏱ em foco', '']);
+  if (t.pomodoros) tags.push(['🍅 ' + t.pomodoros, '']);
   if (t.rec && t.rec !== 'nenhuma' && !t.done) tags.push(['↻ ' + REC_LABEL[t.rec], '']);
   if (tags.length) {
     const row = document.createElement('div');
@@ -565,6 +580,13 @@ function makeItem(t){
     render();
   });
 
+  const focusBtn = document.createElement('button');
+  focusBtn.textContent = focusId === t.id ? 'Desvincular do foco' : 'Focar nesta';
+  focusBtn.addEventListener('click', () => {
+    focusId = focusId === t.id ? null : t.id;
+    render();
+  });
+
   opts.append(
     select(AREA_LABEL, t.area || 'pessoal', v => { t.area = v; render(); }),
     select(PRIO_LABEL, t.prio, v => { t.prio = v; render(); }),
@@ -575,7 +597,7 @@ function makeItem(t){
       t.lastDone = t.done ? periodKey(v, new Date()) : null;
       render();
     }),
-    dm, dt, dp, snooze
+    dm, dt, dp, snooze, focusBtn
   );
   body.appendChild(opts);
 
@@ -720,6 +742,7 @@ startBtn.addEventListener('click', () => {
     showTimer();
     if (secs <= 0) {
       stopTimer();
+      if (!onBreak) completeFocusBlock();
       onBreak = !onBreak;
       secs = onBreak ? 5 * 60 : 25 * 60;
       showTimer();
