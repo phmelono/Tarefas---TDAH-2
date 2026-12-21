@@ -80,14 +80,22 @@ body[data-auth="in"] #login{display:none}
 .login-box{max-width:420px;margin:14vh auto 0;padding:0 20px}
 .login-box h2{font-size:1.1rem;margin:0 0 8px}
 
-/* Modo simples: só a lista de tarefas, em sequência */
-.simple-toggle{position:fixed;top:12px;right:12px;z-index:5;font-size:.75rem;padding:4px 10px;opacity:.7;border-radius:999px}
-.simple-toggle:hover{opacity:1}
-body.simple header.top,body.simple #captura,body.simple #timerSec,body.simple #views{display:none!important}
-body.simple main{padding-top:56px}
-body.simple .dot,body.simple .tags,body.simple .gear,body.simple .del,body.simple .opts,body.simple .daygroup{display:none!important}
-body.simple .task{padding:10px 8px}
-body.simple .title{font-size:1.05rem}
+/* Títulos e modos */
+.titlebar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.modes{display:flex;gap:4px}
+.modes button{font-size:.8rem;padding:4px 12px;border-radius:999px}
+.modes button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.simple-timer{font-size:.95rem;color:var(--muted);margin:6px 0 0;min-height:1em}
+body:not(.simple) #simpleTimer{display:none}
+
+/* Modo simples: só a lista, com as cores das áreas e o relógio de foco */
+body.simple header.top .row,body.simple #areas,body.simple #captura,body.simple #timerSec,body.simple #views{display:none!important}
+body.simple header.top{margin-bottom:12px}
+.srow{display:flex;align-items:center;gap:12px;padding:14px 12px;margin-bottom:6px;border-left:5px solid var(--area);border-bottom:1px solid var(--soft);border-radius:6px;background:var(--card)}
+.srow .title{flex:1;min-width:0}
+.srow.done .title{opacity:.4;text-decoration:line-through}
+.clock{border:none;background:transparent;font-size:1.2rem;padding:4px 8px;opacity:.6;flex:none}
+.clock:hover,.clock.on{opacity:1}
 
 /* Temporizador */
 .timer{font-size:3.4rem;font-weight:200;letter-spacing:-.02em;text-align:center;padding:16px 0;border:1px solid var(--edge);border-radius:12px;margin:8px 0}
@@ -109,10 +117,11 @@ body.simple .title{font-size:1.05rem}
   </div>
   <p id="loginMsg" class="muted"></p>
 </section>
-<button id="simpleBtn" class="simple-toggle" aria-pressed="false">Modo simples</button>
 <main>
-  <header class="top app-part"><h1>Organizador</h1>
+  <header class="top app-part"><div class="titlebar"><h1>Organizador</h1>
+    <nav class="modes" id="modes" aria-label="Modo"><button data-mode="normal" aria-pressed="true">Normal</button><button data-mode="simple" aria-pressed="false">Simples</button></nav></div>
 
+  <p id="simpleTimer" class="simple-timer"></p>
   <nav class="areas" id="areas" aria-label="Área">
     <button data-area="todas" aria-pressed="true">Todas</button>
     <button data-area="prof" aria-pressed="false">Professor</button>
@@ -385,6 +394,7 @@ function render(){
   renderViews();
   renderList();
   renderFocusLabel();
+  renderSimpleTimer();
 }
 function renderFocusLabel(){
   const t = tasks.find(x => x.id === focusId);
@@ -448,6 +458,7 @@ function renderViews(){
 function renderList(){
   const list = $('list');
   list.innerHTML = '';
+  if (document.body.classList.contains('simple')) { renderSimple(list); return; }
 
   if (view === 'foco') { renderFocus(list); return; }
   if (view === 'tempo') { renderReport(list); return; }
@@ -559,6 +570,42 @@ function renderReport(list){
     const extra = t.pomodoros ? '  · 🍅 ' + t.pomodoros : '';
     list.appendChild(reportRow(t.text, fmtTempo(tempoDe(t)) + extra));
   });
+}
+
+/* ---------- Lista simples ---------- */
+const AREA_COLOR = {prof:'#7fa9d9', dp:'#e09ab9', pessoal:'#7fb58f'};
+function renderSimple(list){
+  const now = new Date();
+  const pending = tasks.filter(t => !t.done && !isHidden(t, now)).sort((a, b) => PRIO_ORDER[a.prio] - PRIO_ORDER[b.prio]);
+  const done = tasks.filter(t => t.done);
+  if (!pending.length && !done.length) { list.appendChild(emptyMsg('Nenhuma tarefa ainda.')); return; }
+  [...pending, ...done].forEach(t => list.appendChild(simpleRow(t)));
+}
+function simpleRow(t){
+  const row = document.createElement('div');
+  row.className = 'srow' + (t.done ? ' done' : '');
+  row.style.setProperty('--area', AREA_COLOR[t.area || 'pessoal']);
+
+  const cb = document.createElement('input');
+  cb.type = 'checkbox';
+  cb.className = 'check';
+  cb.checked = !!t.done;
+  cb.setAttribute('aria-label', 'Concluída');
+  cb.addEventListener('change', () => { setDone(t, cb.checked); render(); });
+
+  const title = document.createElement('div');
+  title.className = 'title';
+  title.textContent = t.text;
+
+  const running = focusId === t.id && timerId;
+  const clock = document.createElement('button');
+  clock.className = 'clock' + (focusId === t.id ? ' on' : '');
+  clock.textContent = running ? '⏸' : '⏱';
+  clock.setAttribute('aria-label', running ? 'Pausar' : 'Começar o tempo nesta tarefa');
+  clock.addEventListener('click', () => startFocusOn(t));
+
+  row.append(cb, title, clock);
+  return row;
 }
 
 /* ---------- Tarefa ---------- */
@@ -763,15 +810,14 @@ if (!SR) {
   });
 }
 
-/* Modo simples */
-function applySimple(on){
-  document.body.classList.toggle('simple', on);
-  $('simpleBtn').setAttribute('aria-pressed', String(on));
-  $('simpleBtn').textContent = on ? 'Modo completo' : 'Modo simples';
-  try { localStorage.setItem('organizador-simple', on ? '1' : ''); } catch(e){}
+/* Modo normal / simples */
+function applyMode(mode){
+  document.body.classList.toggle('simple', mode === 'simple');
+  document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+  try { localStorage.setItem('organizador-mode', mode); } catch(e){}
+  render();
 }
-$('simpleBtn').addEventListener('click', () => applySimple(!document.body.classList.contains('simple')));
-applySimple(localStorage.getItem('organizador-simple') === '1');
+document.querySelectorAll('#modes button').forEach(b => b.addEventListener('click', () => applyMode(b.dataset.mode)));
 
 /* Navegação por área e por visualização */
 document.querySelectorAll('#areas button').forEach(b => {
@@ -795,36 +841,64 @@ const startBtn = $('tStart');
 function fmt(s){
   return String(Math.floor(s / 60)).padStart(2,'0') + ':' + String(s % 60).padStart(2,'0');
 }
-function showTimer(){ timerEl.textContent = fmt(secs); }
-function stopTimer(){ clearInterval(timerId); timerId = null; startBtn.textContent = 'Continuar'; persist(); }
-
-startBtn.addEventListener('click', () => {
-  if (timerId) { stopTimer(); timerMsg.textContent = 'Pausado.'; return; }
+function showTimer(){ timerEl.textContent = fmt(secs); renderSimpleTimer(); }
+function stopTimer(){
+  clearInterval(timerId); timerId = null;
+  startBtn.textContent = 'Continuar';
+  persist();
+}
+function tick(){
+  secs--;
+  showTimer();
+  if (!onBreak && focusId) {
+    const ft = tasks.find(x => x.id === focusId);
+    if (ft) { ft.segundos = (ft.segundos || 0) + 1; if (ft.segundos % 60 === 0) persist(); }
+  }
+  if (secs <= 0) {
+    stopTimer();
+    if (!onBreak) completeFocusBlock();
+    onBreak = !onBreak;
+    secs = onBreak ? 5 * 60 : 25 * 60;
+    showTimer();
+    timerMsg.textContent = onBreak
+      ? 'Bloco concluído! Faça uma pausa de 5 minutos.'
+      : 'Pausa terminada. Pronto para o próximo bloco?';
+    startBtn.textContent = 'Começar';
+    render();
+  }
+}
+function startTimer(){
+  if (timerId) return;
   startBtn.textContent = 'Pausar';
   timerMsg.textContent = onBreak ? 'Pausa de 5 minutos.' : 'Foco! Uma coisa de cada vez.';
-  timerId = setInterval(() => {
-    secs--;
-    showTimer();
-    if (!onBreak && focusId) {
-      const ft = tasks.find(x => x.id === focusId);
-      if (ft) {
-        ft.segundos = (ft.segundos || 0) + 1;
-        if (ft.segundos % 60 === 0) persist();
-      }
-    }
-    if (secs <= 0) {
-      stopTimer();
-      if (!onBreak) completeFocusBlock();
-      onBreak = !onBreak;
-      secs = onBreak ? 5 * 60 : 25 * 60;
-      showTimer();
-      timerMsg.textContent = onBreak
-        ? 'Bloco concluído! Faça uma pausa de 5 minutos.'
-        : 'Pausa terminada. Pronto para o próximo bloco?';
-      startBtn.textContent = 'Começar';
-    }
-  }, 1000);
-});
+  timerId = setInterval(tick, 1000);
+  render();
+}
+function pauseTimer(){
+  stopTimer();
+  timerMsg.textContent = 'Pausado.';
+  render();
+}
+startBtn.addEventListener('click', () => { timerId ? pauseTimer() : startTimer(); });
+
+/* Começa o tempo numa tarefa específica; se já estiver nela, pausa ou retoma */
+function startFocusOn(t){
+  if (focusId === t.id) { timerId ? pauseTimer() : startTimer(); return; }
+  if (timerId) stopTimer();
+  focusId = t.id;
+  onBreak = false;
+  secs = 25 * 60;
+  showTimer();
+  startTimer();
+}
+/* Linha do timer no modo simples */
+function renderSimpleTimer(){
+  const el = $('simpleTimer');
+  if (!el) return;
+  const t = tasks.find(x => x.id === focusId);
+  if (!t || (!timerId && !onBreak && secs === 25 * 60)) { el.textContent = ''; return; }
+  el.textContent = (onBreak ? 'Pausa · ' : '') + fmt(secs) + ' · ' + t.text + (timerId ? '' : ' (pausado)');
+}
 $('tReset').addEventListener('click', () => {
   stopTimer();
   onBreak = false;
@@ -832,6 +906,7 @@ $('tReset').addEventListener('click', () => {
   showTimer();
   timerMsg.textContent = '';
   startBtn.textContent = 'Começar';
+  render();
 });
 
 /* ---------- Início ---------- */
