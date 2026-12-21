@@ -96,6 +96,11 @@ body:not(.simple) #simpleTimer{display:none}
 /* Modo simples: só a lista, com as cores das áreas e o relógio de foco */
 body.simple header.top .row,body.simple #areas,body.simple #captura,body.simple #timerSec,body.simple #views{display:none!important}
 body.simple header.top{margin-bottom:12px}
+body.simple main{grid-template-columns:1fr;grid-template-areas:"head" "list";max-width:720px;margin:0 auto;padding-top:40px}
+body.simple .titlebar{flex-direction:column;align-items:center;justify-content:center;gap:14px}
+body.simple .titlebar h1{text-align:center}
+body.simple section:nth-of-type(2){grid-area:list}
+body.simple #simpleTimer{text-align:center}
 .srow{display:flex;align-items:center;gap:12px;padding:14px 12px;margin-bottom:6px;border-left:5px solid var(--area);border-bottom:1px solid var(--soft);border-radius:6px;background:var(--card)}
 .srow .title{flex:1;min-width:0;text-align:center}
 .srow.done .title{opacity:.4;text-decoration:line-through}
@@ -1015,6 +1020,7 @@ $('tReset').addEventListener('click', () => {
 applyArea(area);
 showTimer();
 render();
+applyMode('simple');
 initAuth();
 </script>
 </body>
