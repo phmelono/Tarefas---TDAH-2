@@ -110,10 +110,14 @@ body.simple header.top{margin-bottom:12px}
 <body data-auth="out">
 <section id="login" class="login-box">
   <h2>Entrar</h2>
-  <p class="muted">Digite seu e-mail. Você recebe um link para entrar, sem senha.</p>
+  <p class="muted">Digite seu e-mail. Você recebe um código de 6 números para entrar, sem senha.</p>
   <div class="row">
     <input type="email" id="email" placeholder="seu@email.com" style="flex:1;min-width:200px">
-    <button id="sendLink" class="primary">Enviar link</button>
+    <button id="sendLink" class="primary">Enviar código</button>
+  </div>
+  <div class="row" id="codeRow" hidden style="margin-top:10px">
+    <input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Código de 6 números" style="flex:1;min-width:200px">
+    <button id="verifyCode" class="primary">Entrar</button>
   </div>
   <p id="loginMsg" class="muted"></p>
 </section>
@@ -367,13 +371,23 @@ function initAuth(){
   $('sendLink').addEventListener('click', async () => {
     const email = $('email').value.trim();
     if (!email) return;
-    const {error} = await sb.auth.signInWithOtp({
-      email, options: {emailRedirectTo: location.href.split('#')[0]}
-    });
-    $('loginMsg').textContent = error
-      ? 'Não consegui enviar: ' + error.message
-      : 'Pronto! Abra o link que chegou no seu e-mail.';
+    const {error} = await sb.auth.signInWithOtp({email, options: {shouldCreateUser: false}});
+    if (error) {
+      $('loginMsg').textContent = 'Não consegui enviar: ' + error.message;
+      return;
+    }
+    $('codeRow').hidden = false;
+    $('code').focus();
+    $('loginMsg').textContent = 'Enviei um código para o seu e-mail. Digite os 6 números aqui.';
   });
+  $('verifyCode').addEventListener('click', async () => {
+    const email = $('email').value.trim();
+    const token = $('code').value.trim();
+    if (!email || !token) return;
+    const {error} = await sb.auth.verifyOtp({email, token, type: 'email'});
+    if (error) $('loginMsg').textContent = 'Código inválido ou vencido: ' + error.message;
+  });
+  $('code').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('verifyCode').click(); });
   $('logout').addEventListener('click', () => sb.auth.signOut());
   $('exportBtn').addEventListener('click', () => {
     const blob = new Blob([JSON.stringify(tasks, null, 2)], {type: 'application/json'});
