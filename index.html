@@ -156,6 +156,7 @@ body[data-auth="in"] #login{display:none}
       <button data-view="prio" aria-pressed="true">Por prioridade</button>
       <button data-view="dia" aria-pressed="false">Por dia</button>
       <button data-view="foco" aria-pressed="false">Foco</button>
+      <button data-view="tempo" aria-pressed="false">Tempo</button>
     </nav>
     <div id="list"></div>
   </section>
@@ -439,6 +440,7 @@ function renderList(){
   list.innerHTML = '';
 
   if (view === 'foco') { renderFocus(list); return; }
+  if (view === 'tempo') { renderReport(list); return; }
 
   if (!tasks.length) {
     list.appendChild(emptyMsg('Nenhuma tarefa ainda. Despeje algo acima.'));
@@ -504,6 +506,49 @@ function addGroup(list, text){
   d.className = 'daygroup';
   d.textContent = text;
   list.appendChild(d);
+}
+
+/* ---------- Relatório de tempo ---------- */
+/* Tempo de uma tarefa: segundos reais com foco; blocos antigos contam 25 min */
+function tempoDe(t){ return t.segundos || (t.pomodoros || 0) * 1500; }
+function fmtTempo(s){
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  if (h) return h + 'h ' + String(m).padStart(2, '0') + 'min';
+  return m + ' min';
+}
+function reportRow(label, value, strong){
+  const d = document.createElement('div');
+  d.style.cssText = 'display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 8px;border-bottom:1px solid var(--soft);' + (strong ? 'font-weight:600;' : '');
+  const a = document.createElement('span');
+  a.textContent = label;
+  a.style.minWidth = '0';
+  a.style.wordBreak = 'break-word';
+  const b = document.createElement('span');
+  b.textContent = value;
+  b.style.whiteSpace = 'nowrap';
+  b.style.color = 'var(--muted)';
+  d.append(a, b);
+  return d;
+}
+function renderReport(list){
+  const areaTotals = {prof:0, dp:0, pessoal:0};
+  tasks.forEach(t => { const a = t.area || 'pessoal'; areaTotals[a] = (areaTotals[a] || 0) + tempoDe(t); });
+  const total = Object.values(areaTotals).reduce((x, y) => x + y, 0);
+
+  addGroup(list, 'Por área');
+  Object.entries(AREA_LABEL).forEach(([k, l]) => list.appendChild(reportRow(l, fmtTempo(areaTotals[k] || 0))));
+  list.appendChild(reportRow('Total', fmtTempo(total), true));
+
+  addGroup(list, 'Por tarefa');
+  const rows = tasks.filter(t => inArea(t) && tempoDe(t) > 0).sort((a, b) => tempoDe(b) - tempoDe(a));
+  if (!rows.length) {
+    list.appendChild(emptyMsg('Nenhum tempo registrado ainda. Vincule uma tarefa com "Focar nesta" e use o temporizador.'));
+    return;
+  }
+  rows.forEach(t => {
+    const extra = t.pomodoros ? '  · 🍅 ' + t.pomodoros : '';
+    list.appendChild(reportRow(t.text, fmtTempo(tempoDe(t)) + extra));
+  });
 }
 
 /* ---------- Tarefa ---------- */
@@ -731,7 +776,7 @@ function fmt(s){
   return String(Math.floor(s / 60)).padStart(2,'0') + ':' + String(s % 60).padStart(2,'0');
 }
 function showTimer(){ timerEl.textContent = fmt(secs); }
-function stopTimer(){ clearInterval(timerId); timerId = null; startBtn.textContent = 'Continuar'; }
+function stopTimer(){ clearInterval(timerId); timerId = null; startBtn.textContent = 'Continuar'; persist(); }
 
 startBtn.addEventListener('click', () => {
   if (timerId) { stopTimer(); timerMsg.textContent = 'Pausado.'; return; }
@@ -740,6 +785,13 @@ startBtn.addEventListener('click', () => {
   timerId = setInterval(() => {
     secs--;
     showTimer();
+    if (!onBreak && focusId) {
+      const ft = tasks.find(x => x.id === focusId);
+      if (ft) {
+        ft.segundos = (ft.segundos || 0) + 1;
+        if (ft.segundos % 60 === 0) persist();
+      }
+    }
     if (secs <= 0) {
       stopTimer();
       if (!onBreak) completeFocusBlock();
