@@ -85,14 +85,14 @@ body[data-auth="in"] #login{display:none}
 .modes{display:flex;gap:4px}
 .modes button{font-size:.8rem;padding:4px 12px;border-radius:999px}
 .modes button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.simple-timer{font-size:.95rem;color:var(--muted);margin:6px 0 0;min-height:1em}
+.simple-timer{font-size:.95rem;color:var(--muted);margin:6px 0 0;min-height:1em;text-align:center}
 body:not(.simple) #simpleTimer{display:none}
 
 /* Modo simples: só a lista, com as cores das áreas e o relógio de foco */
 body.simple header.top .row,body.simple #areas,body.simple #captura,body.simple #timerSec,body.simple #views{display:none!important}
 body.simple header.top{margin-bottom:12px}
 .srow{display:flex;align-items:center;gap:12px;padding:14px 12px;margin-bottom:6px;border-left:5px solid var(--area);border-bottom:1px solid var(--soft);border-radius:6px;background:var(--card)}
-.srow .title{flex:1;min-width:0}
+.srow .title{flex:1;min-width:0;text-align:center}
 .srow.done .title{opacity:.4;text-decoration:line-through}
 .clock{border:none;background:transparent;font-size:1.2rem;padding:4px 8px;opacity:.6;flex:none}
 .clock:hover,.clock.on{opacity:1}
