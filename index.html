@@ -80,11 +80,14 @@ body[data-auth="in"] #login{display:none}
 .login-box{max-width:420px;margin:14vh auto 0;padding:0 20px}
 .login-box h2{font-size:1.1rem;margin:0 0 8px}
 
-/* Modo simples: só as tarefas em sequência */
+/* Modo simples: só a lista de tarefas, em sequência */
+.simple-toggle{position:fixed;top:12px;right:12px;z-index:5;font-size:.75rem;padding:4px 10px;opacity:.7;border-radius:999px}
+.simple-toggle:hover{opacity:1}
+body.simple header.top,body.simple #captura,body.simple #timerSec,body.simple #views{display:none!important}
+body.simple main{padding-top:56px}
 body.simple .dot,body.simple .tags,body.simple .gear,body.simple .del,body.simple .opts,body.simple .daygroup{display:none!important}
 body.simple .task{padding:10px 8px}
 body.simple .title{font-size:1.05rem}
-body.simple #views,body.simple #simpleBtn{}
 
 /* Temporizador */
 .timer{font-size:3.4rem;font-weight:200;letter-spacing:-.02em;text-align:center;padding:16px 0;border:1px solid var(--edge);border-radius:12px;margin:8px 0}
@@ -106,6 +109,7 @@ body.simple #views,body.simple #simpleBtn{}
   </div>
   <p id="loginMsg" class="muted"></p>
 </section>
+<button id="simpleBtn" class="simple-toggle" aria-pressed="false">Modo simples</button>
 <main>
   <header class="top app-part"><h1>Organizador</h1>
 
@@ -120,7 +124,7 @@ body.simple #views,body.simple #simpleBtn{}
     </div>
   </header>
 
-  <section class="app-part">
+  <section class="app-part" id="captura">
     <h2>Despejar tarefas</h2>
     <textarea id="dump" placeholder="Ex.: pagar boleto (Enter adiciona; Shift+Enter quebra linha)"></textarea>
     <div class="row" style="margin-top:10px">
@@ -163,12 +167,11 @@ body.simple #views,body.simple #simpleBtn{}
       <button data-view="dia" aria-pressed="false">Por dia</button>
       <button data-view="foco" aria-pressed="false">Foco</button>
       <button data-view="tempo" aria-pressed="false">Tempo</button>
-      <button id="simpleBtn" aria-pressed="false">Modo simples</button>
     </nav>
     <div id="list"></div>
   </section>
 
-  <section class="app-part">
+  <section class="app-part" id="timerSec">
     <h2>Temporizador de foco</h2>
     <p class="muted">Blocos de 25 minutos, com pausa de 5.</p>
     <div class="timer" id="timer">25:00</div>
