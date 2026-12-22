@@ -255,6 +255,26 @@ input,textarea,select{font-size:16px!important}
   .title{font-size:1rem}
   .opts select{flex:1 1 40%}
 }
+
+/* Celular: menu de áreas e visões em faixas que rolam na horizontal; captura em grade de 2 colunas */
+@media (max-width:899px){
+  .side{padding:8px 0 4px;border-bottom:1px solid var(--edge);margin-bottom:12px}
+  .side .side-h{display:none}
+  .side nav{flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:2px 12px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .side nav::-webkit-scrollbar{display:none}
+  .side nav button{flex:none;white-space:nowrap;padding:6px 12px;background:var(--card);border:1px solid var(--edge);border-radius:999px;font-size:.88rem}
+  .side nav button[aria-pressed="true"]{background:var(--text);color:var(--card);border-color:var(--text)}
+  .side .areas button[aria-pressed="true"] .cnt{color:var(--card)}
+  .side .foot{flex-wrap:nowrap;overflow-x:auto;padding:4px 12px 0;margin-top:0;scrollbar-width:none}
+  .side .foot::-webkit-scrollbar{display:none}
+  .side .foot .row{flex-wrap:nowrap}
+  .side .foot button{flex:none;white-space:nowrap;font-size:.8rem;padding:4px 8px}
+  #captura textarea{min-height:64px;height:auto}
+  #captura .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #captura .row select,#captura .row button{width:100%;min-width:0;margin:0}
+  #captura .row button{min-height:44px}
+  .task{gap:10px;padding:10px 6px 10px 12px;margin:0}
+}
 </style>
 </head>
 <body data-auth="out">
