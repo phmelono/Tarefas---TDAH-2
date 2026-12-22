@@ -393,6 +393,7 @@ let painelBy = 'prio';
 let simpleArea = 'todas';
 let simpleFPrio = 'todas';
 let simpleFLabel = 'todas';
+let simpleFDia = 'todas'; // 'todas' ou 'hoje' (só tarefas de hoje, modo simples)
 let simpleMenuOpen = false;
 let newDiasSel = [];
 const openTasks = new Set();
@@ -637,7 +638,7 @@ function saveUi(){
     localStorage.setItem(UI_KEY, JSON.stringify({
       mode: document.body.classList.contains('simple') ? 'simple' : 'normal',
       view, area, filtPrio, filtLabel, sortBy, showDone,
-      simpleArea, simpleFPrio, simpleFLabel, simpleAreaPref,
+      simpleArea, simpleFPrio, simpleFLabel, simpleFDia, simpleAreaPref,
       scroll: scrollReady ? window.scrollY : (loadUi().scroll || 0),
       painelBy,
       noSide: document.body.classList.contains('no-side'),
@@ -1175,13 +1176,14 @@ function startEdit(t, titleEl){
 }
 
 function filterActive(kind){
-  if (kind === 'simple') return simpleArea !== 'todas' || simpleFPrio !== 'todas' || simpleFLabel !== 'todas' || sortBy !== 'prioridade';
+  if (kind === 'simple') return simpleArea !== 'todas' || simpleFPrio !== 'todas' || simpleFLabel !== 'todas' || simpleFDia !== 'todas' || sortBy !== 'prioridade';
   return filtPrio !== 'todas' || filtLabel !== 'todas' || sortBy !== 'prioridade';
 }
 function setFilt(kind, key, v){
   if (kind === 'simple') {
     if (key === 'prio') simpleFPrio = v;
     else if (key === 'label') simpleFLabel = v;
+    else if (key === 'dia') simpleFDia = v;
     else { simpleArea = v; if (v !== 'todas' && v !== 'caixa') simpleAreaPref = v; }
   } else {
     if (key === 'prio') filtPrio = v; else filtLabel = v;
@@ -1231,7 +1233,7 @@ function filterMenu(kind){
   reset.className = 'pop-reset';
   reset.textContent = 'Limpar tudo';
   reset.addEventListener('click', () => {
-    if (simple) { simpleArea = 'todas'; simpleFPrio = 'todas'; simpleFLabel = 'todas'; }
+    if (simple) { simpleArea = 'todas'; simpleFPrio = 'todas'; simpleFLabel = 'todas'; simpleFDia = 'todas'; }
     else { filtPrio = 'todas'; filtLabel = 'todas'; }
     sortBy = 'prioridade';
     render();
@@ -1243,6 +1245,7 @@ function filterMenu(kind){
   const items = [head];
   if (simple) {
     items.push(select({todas:'Todas as áreas', caixa:'Caixa de entrada', prof:'Professor', dp:'Analista DP', pessoal:'Pessoal'}, simpleArea, v => setFilt(kind, 'area', v)));
+    items.push(select({todas:'Todos os dias', hoje:'Só hoje'}, simpleFDia, v => setFilt(kind, 'dia', v)));
   }
   items.push(
     select({todas:'Todas as prioridades', alta:'P1 Alta', media:'P2 Média', baixa:'P3 Baixa', nenhuma:'P4 Sem prioridade'}, cur.prio, v => setFilt(kind, 'prio', v)),
@@ -1260,7 +1263,8 @@ function renderSimple(list){
   const base = tasks.filter(t =>
     (simpleArea === 'todas' || (simpleArea === 'caixa' ? t.caixa : (t.area || 'pessoal') === simpleArea)) &&
     (simpleFPrio === 'todas' || (t.prio || 'media') === simpleFPrio) &&
-    (simpleFLabel === 'todas' || (t.labels || []).includes(simpleFLabel)));
+    (simpleFLabel === 'todas' || (t.labels || []).includes(simpleFLabel)) &&
+    (simpleFDia === 'todas' || dk(dueDateOf(t, now)) === ymd(todayStart(now))));
   const pending = sortPending(base.filter(t => !t.done && !isHidden(t, now)));
   const done = base.filter(t => t.done);
   if (!pending.length && !done.length) { list.appendChild(emptyMsg('Nada com esses filtros.')); return; }
@@ -1940,6 +1944,7 @@ $('tReset').addEventListener('click', () => {
   if (AREAS.includes(u.simpleArea)) simpleArea = u.simpleArea;
   if (typeof u.simpleFPrio === 'string') simpleFPrio = u.simpleFPrio;
   if (typeof u.simpleFLabel === 'string') simpleFLabel = u.simpleFLabel;
+  if (['todas','hoje'].includes(u.simpleFDia)) simpleFDia = u.simpleFDia;
   if (['prof','dp','pessoal'].includes(u.simpleAreaPref)) simpleAreaPref = u.simpleAreaPref;
 })();
 applyArea(area);
