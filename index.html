@@ -574,7 +574,25 @@ function initAuth(){
   setInterval(() => pullAll(), 30000);
 }
 
+const UI_KEY = 'organizador-tela';
+function loadUi(){ try { return JSON.parse(localStorage.getItem(UI_KEY)) || {}; } catch(e){ return {}; } }
+function saveUi(){
+  try {
+    localStorage.setItem(UI_KEY, JSON.stringify({
+      mode: document.body.classList.contains('simple') ? 'simple' : 'normal',
+      view, area, filtPrio, filtLabel, sortBy, showDone,
+      simpleArea, simpleFPrio, simpleFLabel, simpleAreaPref
+    }));
+  } catch(e){}
+}
+function syncPressed(){
+  document.querySelectorAll('[data-area]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.area === area)));
+  document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
+  document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === (document.body.classList.contains('simple') ? 'simple' : 'normal'))));
+}
 function render(){
+  saveUi();
+  syncPressed();
   resetRecurring();
   if (focusId && !tasks.find(x => x.id === focusId)) focusId = null;
   persist();
@@ -1626,6 +1644,21 @@ $('tReset').addEventListener('click', () => {
 });
 
 /* ---------- Início ---------- */
+(function restoreUi(){
+  const u = loadUi();
+  const VIEWS = ['prio','dia','hoje','breve','calendario','painel','foco','tempo'];
+  const AREAS = ['caixa','todas','prof','dp','pessoal'];
+  if (VIEWS.includes(u.view)) view = u.view;
+  if (AREAS.includes(u.area)) area = u.area;
+  if (['prioridade','data','nome'].includes(u.sortBy)) sortBy = u.sortBy;
+  if (typeof u.showDone === 'boolean') showDone = u.showDone;
+  if (typeof u.filtPrio === 'string') filtPrio = u.filtPrio;
+  if (typeof u.filtLabel === 'string') filtLabel = u.filtLabel;
+  if (AREAS.includes(u.simpleArea)) simpleArea = u.simpleArea;
+  if (typeof u.simpleFPrio === 'string') simpleFPrio = u.simpleFPrio;
+  if (typeof u.simpleFLabel === 'string') simpleFLabel = u.simpleFLabel;
+  if (['prof','dp','pessoal'].includes(u.simpleAreaPref)) simpleAreaPref = u.simpleAreaPref;
+})();
 applyArea(area);
 showTimer();
 render();
@@ -1658,7 +1691,7 @@ function checkReminders(){
   if (changed) persist();
 }
 setInterval(checkReminders, 20000);
-applyMode('simple');
+applyMode(loadUi().mode || 'simple');
 initAuth();
 checkReminders();
 </script>
