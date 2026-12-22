@@ -48,7 +48,7 @@ button.primary,button.mic.on{background:var(--accent);border-color:var(--accent)
 .areas button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 
 /* Visualizações */
-.views{display:flex;gap:2px;border-bottom:1px solid var(--edge);margin:0 0 20px}
+.views{display:flex;flex-wrap:wrap;gap:2px;border-bottom:1px solid var(--edge);margin:0 0 20px}
 .views button{border:none;border-radius:0;background:transparent;color:var(--muted);padding:8px 10px;margin-bottom:-1px}
 .views button[aria-pressed="true"]{color:var(--text);border-bottom:2px solid var(--accent)}
 
@@ -127,6 +127,32 @@ input,textarea,select{font-size:16px!important}
 .done-toggle{display:block;width:100%;background:none;border:none;color:var(--muted);font-size:.85rem;padding:10px 0 14px;margin:0 0 6px;text-align:left;cursor:pointer;border-bottom:1px solid var(--soft)}
 .done-toggle:hover{color:var(--text)}
 
+/* Novas funções: cabeçalhos, subtarefas, filtros, calendário, painel e avisos */
+.avisos{position:fixed;left:12px;right:12px;top:12px;z-index:9;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.aviso{background:var(--accent);color:var(--on-accent);padding:10px 14px;border-radius:10px;font-size:.95rem;pointer-events:auto}
+.p-nenhuma{background:transparent!important;border:1px solid var(--edge)}
+.cab,.cab-simple{font-weight:700;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:2px solid var(--edge);margin-top:14px;padding:14px 8px 6px;display:flex;align-items:center;gap:8px}
+.cab-simple{justify-content:center}
+.subs{flex-basis:100%;display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.sub{display:flex;gap:8px;align-items:center;font-size:.92rem}
+.sub.done span{opacity:.4;text-decoration:line-through}
+.sub-input{width:100%}
+.desc{flex-basis:100%;width:100%;min-height:60px}
+.lbl-input{flex:1 1 60%}
+.filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal-h{font-size:.7rem;color:var(--muted);text-align:center;padding:4px 0}
+.cal-c{min-height:78px;border:1px solid var(--soft);border-radius:8px;padding:4px;background:var(--card);overflow:hidden}
+.cal-c.today{border-color:var(--accent)}
+.cal-n{font-size:.75rem;color:var(--muted);margin-bottom:2px}
+.cal-t{font-size:.66rem;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.board{display:flex;gap:10px;overflow-x:auto;align-items:flex-start}
+.col{flex:1 0 170px;background:var(--card);border:1px solid var(--soft);border-radius:10px;padding:8px;min-height:120px}
+.col-h{font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.card-k{border:1px solid var(--edge);border-radius:8px;padding:8px;margin-bottom:6px;font-size:.9rem;cursor:pointer;background:var(--bg)}
+.card-k:hover{border-color:var(--accent)}
+.hint{font-size:.8rem;color:var(--muted);margin-top:10px}
+
 /* Temporizador */
 .timer{font-size:3.4rem;font-weight:200;letter-spacing:-.02em;text-align:center;padding:16px 0;border:1px solid var(--edge);border-radius:12px;margin:8px 0}
 
@@ -151,6 +177,7 @@ input,textarea,select{font-size:16px!important}
   </div>
   <p id="loginMsg" class="muted"></p>
 </section>
+<div id="avisos" class="avisos"></div>
 <main>
   <header class="top app-part"><div class="titlebar"><h1>Organizador</h1>
     <nav class="modes" id="modes" aria-label="Modo"><button data-mode="normal" aria-pressed="true">Normal</button><button data-mode="simple" aria-pressed="false">Simples</button></nav></div>
@@ -165,7 +192,7 @@ input,textarea,select{font-size:16px!important}
 
   <section class="app-part" id="captura">
     <h2>Despejar tarefas</h2>
-    <textarea id="dump" placeholder="Ex.: pagar boleto (Enter adiciona; Shift+Enter quebra linha)"></textarea>
+    <textarea id="dump" placeholder="Ex.: Reunião amanhã às 10h #Professor p1 @aguardando (## Título cria um cabeçalho; Enter adiciona)"></textarea>
     <div class="row" style="margin-top:10px">
       <select id="newArea" aria-label="Área padrão">
         <option value="prof" selected>Professor</option>
@@ -173,9 +200,10 @@ input,textarea,select{font-size:16px!important}
         <option value="pessoal">Pessoal</option>
       </select>
       <select id="newPrio" aria-label="Prioridade">
-        <option value="alta">Alta</option>
-        <option value="media" selected>Média</option>
-        <option value="baixa">Baixa</option>
+        <option value="alta">P1 Alta</option>
+        <option value="media" selected>P2 Média</option>
+        <option value="baixa">P3 Baixa</option>
+        <option value="nenhuma">P4 Sem prioridade</option>
       </select>
       <select id="newDay" aria-label="Dia">
         <option value="hoje" selected>Hoje</option>
@@ -204,6 +232,10 @@ input,textarea,select{font-size:16px!important}
     <nav class="views" id="views" aria-label="Visualização">
       <button data-view="prio" aria-pressed="true">Por prioridade</button>
       <button data-view="dia" aria-pressed="false">Por dia</button>
+      <button data-view="hoje" aria-pressed="false">Hoje</button>
+      <button data-view="breve" aria-pressed="false">Em breve</button>
+      <button data-view="calendario" aria-pressed="false">Calendário</button>
+      <button data-view="painel" aria-pressed="false">Painel</button>
       <button data-view="foco" aria-pressed="false">Foco</button>
       <button data-view="tempo" aria-pressed="false">Tempo</button>
     </nav>
@@ -222,18 +254,18 @@ input,textarea,select{font-size:16px!important}
     </div>
   </section>
 </main>
-<footer class="foot"><div class="row foot-row"><button id="exportBtn">Exportar tarefas</button><button id="logout" hidden>Sair</button><button id="reloadBtn">Atualizar página</button></div></footer>
+<footer class="foot"><div class="row foot-row"><button id="exportBtn">Exportar tarefas</button><button id="logout" hidden>Sair</button><button id="notifBtn">Ativar avisos</button><button id="reloadBtn">Atualizar página</button></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const KEY = 'organizador-tdah-v1';
 const $ = (id) => document.getElementById(id);
 
-const PRIO_ORDER = {alta:0, media:1, baixa:2};
-const PRIO_LABEL = {alta:'Alta', media:'Média', baixa:'Baixa'};
+const PRIO_ORDER = {alta:0, media:1, baixa:2, nenhuma:3};
+const PRIO_LABEL = {alta:'P1 Alta', media:'P2 Média', baixa:'P3 Baixa', nenhuma:'P4 Sem prioridade'};
 const DAY_ORDER = ['hoje','amanha','semana','fds'];
 const DAY_LABEL = {hoje:'Hoje', amanha:'Amanhã', semana:'Esta semana', fds:'Fim de semana'};
-const REC_LABEL = {nenhuma:'Não repete', diaria:'Todo dia', semanal:'Toda semana', mensal:'Todo mês', dias:'Dias da semana', data:'Data específica'};
+const REC_LABEL = {nenhuma:'Não repete', diaria:'Todo dia', semanal:'Toda semana', mensal:'Todo mês', dias:'Dias da semana', data:'Data específica', cada:'A cada N dias'};
 const AREA_LABEL = {prof:'Professor', dp:'Analista DP', pessoal:'Pessoal'};
 const WEEKDAYS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 
@@ -252,6 +284,9 @@ let area = 'todas';
 let focusId = localStorage.getItem('organizador-focus') || null;
 let showDone = false;
 let simpleAreaPref = 'prof';
+let filtPrio = 'todas';
+let filtLabel = 'todas';
+let sortBy = 'prioridade';
 let newDiasSel = [];
 const openTasks = new Set();
 
@@ -269,7 +304,7 @@ function tomorrowYmd(){ const d = new Date(); d.setDate(d.getDate() + 1); return
 
 /* Chave que marca quando uma tarefa recorrente conta como feita */
 function periodKey(rec, d){
-  if (rec === 'diaria' || rec === 'dias') return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate();
+  if (rec === 'diaria' || rec === 'dias' || rec === 'cada') return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate();
   if (rec === 'mensal') return d.getFullYear() + '-' + (d.getMonth()+1);
   if (rec === 'semanal') {
     const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
@@ -302,6 +337,7 @@ function dueDate(t, now){
 function isHidden(t, now){
   const today = todayStart(now);
   if (t.rec === 'data' && t.date) return today < parseDay(t.date);
+  if (t.rec === 'cada') { const d = dueDateOf(t, now); return !!d && d > today; }
   if (t.rec === 'mensal') return today < dueDate(t, now);
   if (t.rec === 'dias' && t.dias && t.dias.length) return !t.dias.includes(now.getDay());
   return false;
@@ -309,21 +345,60 @@ function isHidden(t, now){
 function isOverdue(t, now){
   return t.rec === 'data' && !!t.date && !t.done && parseDay(t.date) < todayStart(now);
 }
+/* Próximo dia em que a tarefa aparece (ou null se não tem dia definido) */
+const dk = (d) => d ? ymd(d) : '';
+function dueDateOf(t, now){
+  const today = todayStart(now);
+  if (t.tipo === 'cabecalho') return null;
+  if (t.rec === 'data') return t.date ? parseDay(t.date) : null;
+  if (t.rec === 'mensal') return dueDate(t, now);
+  if (t.rec === 'diaria') return today;
+  if (t.rec === 'semanal') return null;
+  if (t.rec === 'dias') {
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+      if (!t.dias || !t.dias.length || t.dias.includes(d.getDay())) return d;
+    }
+    return null;
+  }
+  if (t.rec === 'cada') {
+    const n = Math.max(1, t.intervalo || 1);
+    const start = t.inicio ? parseDay(t.inicio) : today;
+    const diff = Math.round((today - start) / 86400000);
+    if (diff <= 0) return start;
+    const r = diff % n;
+    return new Date(today.getFullYear(), today.getMonth(), today.getDate() + (r === 0 ? 0 : n - r));
+  }
+  if (t.day === 'hoje') return today;
+  if (t.day === 'amanha') return new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+  if (t.day === 'fds') {
+    const add = (6 - today.getDay() + 7) % 7;
+    return new Date(today.getFullYear(), today.getMonth(), today.getDate() + add);
+  }
+  return null;
+}
 function inArea(t){ return area === 'todas' || (t.area || 'pessoal') === area; }
 function groupKey(t){ return t.rec === 'data' ? t.date : t.day; }
 function groupLabel(t){ return t.rec === 'data' ? formatDate(t.date) : DAY_LABEL[t.day]; }
 
 function sortPending(list){
+  const pk = (t) => t.tipo === 'cabecalho' ? -1 : (PRIO_ORDER[t.prio || 'media'] ?? 1);
   if (view === 'dia') {
-    list.sort((a,b) => {
+    const now = new Date();
+    list.sort((a, b) => {
       const da = a.rec === 'data', db = b.rec === 'data';
       if (da && db) return a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
       if (da) return -1;
       if (db) return 1;
-      return DAY_ORDER.indexOf(a.day) - DAY_ORDER.indexOf(b.day) || PRIO_ORDER[a.prio] - PRIO_ORDER[b.prio];
+      return DAY_ORDER.indexOf(a.day) - DAY_ORDER.indexOf(b.day) || pk(a) - pk(b);
     });
+  } else if (sortBy === 'data') {
+    const now = new Date();
+    list.sort((a, b) => (dk(dueDateOf(a, now)) || '9999').localeCompare(dk(dueDateOf(b, now)) || '9999') || pk(a) - pk(b));
+  } else if (sortBy === 'nome') {
+    list.sort((a, b) => a.text.localeCompare(b.text, 'pt-BR'));
   } else {
-    list.sort((a,b) => PRIO_ORDER[a.prio] - PRIO_ORDER[b.prio]);
+    list.sort((a, b) => pk(a) - pk(b));
   }
   return list;
 }
@@ -505,6 +580,10 @@ function renderList(){
 
   if (view === 'foco') { renderFocus(list); return; }
   if (view === 'tempo') { renderReport(list); return; }
+  if (view === 'hoje') { renderHoje(list); return; }
+  if (view === 'breve') { renderBreve(list); return; }
+  if (view === 'calendario') { renderCalendario(list); return; }
+  if (view === 'painel') { renderPainel(list); return; }
 
   if (!tasks.length) {
     list.appendChild(emptyMsg('Nenhuma tarefa ainda. Despeje algo acima.'));
@@ -512,31 +591,146 @@ function renderList(){
   }
 
   const now = new Date();
-  const base = tasks.filter(inArea);
+  const labelsUsed = [...new Set(tasks.flatMap(t => t.labels || []))];
+  list.appendChild(filterBar(labelsUsed));
+  const base = tasks.filter(inArea)
+    .filter(t => filtPrio === 'todas' || (t.prio || 'media') === filtPrio)
+    .filter(t => filtLabel === 'todas' || (t.labels || []).includes(filtLabel));
   const pending = sortPending(base.filter(t => !t.done && !isHidden(t, now)));
   const done = base.filter(t => t.done);
 
   if (!pending.length && !done.length) {
-    list.appendChild(emptyMsg('Nada nesta área.'));
+    list.appendChild(emptyMsg('Nada com esses filtros.'));
     return;
   }
 
   if (done.length) doneToggle(list, done.length);
   let lastKey = null;
   pending.forEach(t => {
-    if (view === 'dia') {
+    if (view === 'dia' && t.tipo !== 'cabecalho') {
       const k = groupKey(t);
       if (k !== lastKey) { addGroup(list, groupLabel(t)); lastKey = k; }
     }
     list.appendChild(makeItem(t));
   });
-
   if (done.length && showDone) done.forEach(t => list.appendChild(makeItem(t)));
+}
+
+function filterBar(labelsUsed){
+  const bar = document.createElement('div');
+  bar.className = 'filtros';
+  const labelMap = {todas: 'Todas as etiquetas'};
+  labelsUsed.forEach(l => { labelMap[l] = '@' + l; });
+  bar.append(
+    select({todas:'Todas as prioridades', alta:'P1 Alta', media:'P2 Média', baixa:'P3 Baixa', nenhuma:'P4 Sem prioridade'}, filtPrio, v => { filtPrio = v; render(); }),
+    select(labelMap, filtLabel, v => { filtLabel = v; render(); }),
+    select({prioridade:'Ordenar: prioridade', data:'Ordenar: data', nome:'Ordenar: nome'}, sortBy, v => { sortBy = v; render(); })
+  );
+  return bar;
+}
+
+function renderHoje(list){
+  const now = new Date();
+  const hoje = dk(todayStart(now));
+  const items = tasks.filter(t => inArea(t) && !t.done && t.tipo !== 'cabecalho' && !isHidden(t, now) && (isOverdue(t, now) || dk(dueDateOf(t, now)) === hoje));
+  if (!items.length) { list.appendChild(emptyMsg('Nada para hoje. Respire.')); return; }
+  sortPending(items).forEach(t => list.appendChild(makeItem(t)));
+}
+
+function renderBreve(list){
+  const now = new Date();
+  const today = todayStart(now);
+  const groups = {};
+  tasks.filter(t => inArea(t) && !t.done && t.tipo !== 'cabecalho').forEach(t => {
+    const d = dueDateOf(t, now);
+    if (!d) return;
+    const diff = Math.round((d - today) / 86400000);
+    if (diff < 1 || diff > 7) return;
+    const k = dk(d);
+    (groups[k] = groups[k] || []).push(t);
+  });
+  const keys = Object.keys(groups).sort();
+  if (!keys.length) { list.appendChild(emptyMsg('Nada nos próximos 7 dias.')); return; }
+  keys.forEach(k => {
+    const [y, m, dd] = k.split('-').map(Number);
+    addGroup(list, WEEKDAYS[new Date(y, m - 1, dd).getDay()] + ' · ' + String(dd).padStart(2,'0') + '/' + String(m).padStart(2,'0'));
+    groups[k].forEach(t => list.appendChild(makeItem(t)));
+  });
+}
+
+function renderCalendario(list){
+  const now = new Date();
+  const y = now.getFullYear(), m = now.getMonth();
+  const first = new Date(y, m, 1);
+  const last = new Date(y, m + 1, 0).getDate();
+  const byDay = {};
+  tasks.filter(t => inArea(t) && !t.done && t.tipo !== 'cabecalho').forEach(t => {
+    const d = dueDateOf(t, now);
+    if (d && d.getMonth() === m && d.getFullYear() === y) (byDay[d.getDate()] = byDay[d.getDate()] || []).push(t.text);
+  });
+  const grid = document.createElement('div');
+  grid.className = 'cal';
+  WEEKDAYS.forEach(w => {
+    const h = document.createElement('div');
+    h.className = 'cal-h';
+    h.textContent = w;
+    grid.appendChild(h);
+  });
+  for (let i = 0; i < first.getDay(); i++) grid.appendChild(document.createElement('div'));
+  for (let dnum = 1; dnum <= last; dnum++) {
+    const c = document.createElement('div');
+    c.className = 'cal-c' + (dnum === now.getDate() ? ' today' : '');
+    const n = document.createElement('div');
+    n.className = 'cal-n';
+    n.textContent = dnum;
+    c.appendChild(n);
+    const items = byDay[dnum] || [];
+    items.slice(0, 3).forEach(txt => {
+      const s = document.createElement('div');
+      s.className = 'cal-t';
+      s.textContent = txt;
+      c.appendChild(s);
+    });
+    if (items.length > 3) {
+      const s = document.createElement('div');
+      s.className = 'cal-t muted';
+      s.textContent = '+' + (items.length - 3);
+      c.appendChild(s);
+    }
+    grid.appendChild(c);
+  }
+  list.appendChild(grid);
+}
+
+function renderPainel(list){
+  const now = new Date();
+  const board = document.createElement('div');
+  board.className = 'board';
+  [['alta','P1 Alta'], ['media','P2 Média'], ['baixa','P3 Baixa'], ['nenhuma','P4 Sem prioridade']].forEach(([p, l]) => {
+    const col = document.createElement('div');
+    col.className = 'col';
+    const h = document.createElement('div');
+    h.className = 'col-h';
+    h.textContent = l;
+    col.appendChild(h);
+    tasks.filter(t => inArea(t) && !t.done && t.tipo !== 'cabecalho' && !isHidden(t, now) && (t.prio || 'media') === p)
+      .forEach(t => {
+        const card = document.createElement('div');
+        card.className = 'card-k';
+        card.textContent = t.text;
+        card.title = 'Toque para concluir';
+        card.addEventListener('click', () => { setDone(t, true); render(); });
+        col.appendChild(card);
+      });
+    board.appendChild(col);
+  });
+  list.appendChild(board);
+  list.appendChild(emptyMsg('Toque em uma tarefa para concluí-la.'));
 }
 
 function renderFocus(list){
   const now = new Date();
-  const pending = sortPending(tasks.filter(t => inArea(t) && !t.done && !isHidden(t, now)));
+  const pending = sortPending(tasks.filter(t => inArea(t) && !t.done && t.tipo !== 'cabecalho' && !isHidden(t, now)));
   const t = pending[0];
   if (!t) { list.appendChild(emptyMsg('Nada pendente nesta área. Respire.')); return; }
 
@@ -646,7 +840,9 @@ function simpleAddRow(){
   const add = () => {
     const text = inp.value.trim();
     if (!text) return;
-    tasks.push({id: uid(), text, prio: 'media', day: 'hoje', rec: 'nenhuma', diaMes: 1, area: simpleAreaPref, date: null, dias: [], lastDone: null, done: false});
+    const q = parseQuick(text);
+    if (!q.text && !q.cabecalho) return;
+    tasks.push(buildTask(q, {prio: 'media', day: 'hoje', rec: 'nenhuma', diaMes: 1, area: simpleAreaPref, date: null, dias: []}));
     render();
     const n = document.getElementById('simpleInput');
     if (n) n.focus();
@@ -693,6 +889,12 @@ function renderSimple(list){
   if (done.length && showDone) done.forEach(t => list.appendChild(simpleRow(t)));
 }
 function simpleRow(t){
+  if (t.tipo === 'cabecalho') {
+    const h = document.createElement('div');
+    h.className = 'cab-simple';
+    h.textContent = t.text;
+    return h;
+  }
   const row = document.createElement('div');
   row.className = 'srow' + (t.done ? ' done' : '');
   row.style.setProperty('--area', AREA_COLOR[t.area || 'pessoal']);
@@ -726,8 +928,61 @@ function simpleRow(t){
   return row;
 }
 
+/* ---------- Cabeçalho e subtarefas ---------- */
+function headerItem(t){
+  const d = document.createElement('div');
+  d.className = 'cab';
+  const s = document.createElement('span');
+  s.textContent = t.text;
+  s.style.flex = '1';
+  const del = document.createElement('button');
+  del.className = 'del';
+  del.textContent = '✕';
+  del.setAttribute('aria-label', 'Apagar cabeçalho');
+  del.addEventListener('click', () => { tasks = tasks.filter(x => x.id !== t.id); render(); });
+  d.append(s, del);
+  return d;
+}
+function subsBlock(t){
+  const box = document.createElement('div');
+  box.className = 'subs';
+  (t.subs || []).forEach(sub => {
+    const r = document.createElement('div');
+    r.className = 'sub' + (sub.done ? ' done' : '');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.className = 'check';
+    cb.checked = !!sub.done;
+    cb.addEventListener('change', () => { sub.done = cb.checked; render(); });
+    const sp = document.createElement('span');
+    sp.textContent = sub.text;
+    sp.style.flex = '1';
+    const del = document.createElement('button');
+    del.className = 'del';
+    del.textContent = '✕';
+    del.setAttribute('aria-label', 'Apagar subtarefa');
+    del.addEventListener('click', () => { t.subs = t.subs.filter(x => x.id !== sub.id); render(); });
+    r.append(cb, sp, del);
+    box.appendChild(r);
+  });
+  const inp = document.createElement('input');
+  inp.type = 'text';
+  inp.className = 'sub-input';
+  inp.placeholder = 'Nova subtarefa (Enter)';
+  inp.setAttribute('aria-label', 'Nova subtarefa');
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && inp.value.trim()) {
+      t.subs = (t.subs || []).concat([{id: uid(), text: inp.value.trim(), done: false}]);
+      render();
+    }
+  });
+  box.appendChild(inp);
+  return box;
+}
+
 /* ---------- Tarefa ---------- */
 function makeItem(t){
+  if (t.tipo === 'cabecalho') return headerItem(t);
   const now = new Date();
   const li = document.createElement('div');
   li.className = 'task' + (t.done ? ' done' : '');
@@ -754,7 +1009,11 @@ function makeItem(t){
   if (isOverdue(t, now)) tags.push(['Atrasada', 'late']);
   if (focusId === t.id) tags.push(['⏱ em foco', '']);
   if (t.pomodoros) tags.push(['🍅 ' + t.pomodoros, '']);
-  if (t.rec && t.rec !== 'nenhuma' && !t.done) tags.push(['↻ ' + REC_LABEL[t.rec], '']);
+  if (t.rec && t.rec !== 'nenhuma' && !t.done) tags.push(['↻ ' + (t.rec === 'cada' ? 'a cada ' + (t.intervalo || 1) + ' dias' : REC_LABEL[t.rec]), '']);
+  if (t.hora) tags.push(['🕒 ' + t.hora, '']);
+  (t.labels || []).forEach(l => tags.push(['@' + l, '']));
+  if ((t.subs || []).length) tags.push(['✔ ' + t.subs.filter(x => x.done).length + '/' + t.subs.length, '']);
+  if (t.lembrete) tags.push(['🔔 ' + t.lembrete.replace('T', ' '), '']);
   if (tags.length) {
     const row = document.createElement('div');
     row.className = 'tags';
@@ -819,6 +1078,42 @@ function makeItem(t){
     }),
     dm, dt, dp, snooze, focusBtn
   );
+  const labelInput = document.createElement('input');
+  labelInput.type = 'text';
+  labelInput.className = 'lbl-input';
+  labelInput.placeholder = '@etiquetas';
+  labelInput.value = (t.labels || []).map(l => '@' + l).join(' ');
+  labelInput.setAttribute('aria-label', 'Etiquetas');
+  labelInput.addEventListener('change', () => {
+    t.labels = (labelInput.value.match(/@[\wÀ-ú-]+/g) || []).map(x => x.slice(1));
+    render();
+  });
+
+  const inter = document.createElement('input');
+  inter.type = 'number';
+  inter.min = 1; inter.max = 365;
+  inter.value = t.intervalo || 1;
+  inter.title = 'A cada quantos dias';
+  inter.setAttribute('aria-label', 'A cada quantos dias');
+  inter.style.width = '70px';
+  inter.hidden = t.rec !== 'cada';
+  inter.addEventListener('change', () => { t.intervalo = Math.max(1, parseInt(inter.value, 10) || 1); render(); });
+
+  const lem = document.createElement('input');
+  lem.type = 'datetime-local';
+  lem.value = t.lembrete || '';
+  lem.title = 'Lembrete';
+  lem.setAttribute('aria-label', 'Lembrete');
+  lem.addEventListener('change', () => { t.lembrete = lem.value || null; t.avisado = false; render(); });
+
+  const desc = document.createElement('textarea');
+  desc.className = 'desc';
+  desc.placeholder = 'Descrição (opcional)';
+  desc.setAttribute('aria-label', 'Descrição');
+  desc.value = t.desc || '';
+  desc.addEventListener('change', () => { t.desc = desc.value; render(); });
+
+  opts.append(labelInput, inter, lem, desc, subsBlock(t));
   body.appendChild(opts);
 
   const gear = document.createElement('button');
@@ -847,23 +1142,70 @@ function makeItem(t){
 }
 
 /* ---------- Captura ---------- */
+/* ---------- Adição rápida com texto ----------
+   "Reunião amanhã às 10h #Professor p1 @aguardando" → tarefa com dia, hora, área, prioridade e etiqueta.
+   "## Título" cria um cabeçalho. "a cada 3 dias" cria repetição. */
+function parseQuick(raw){
+  let text = String(raw || '').trim();
+  const out = {text: '', prio: null, area: null, labels: [], day: null, rec: null, intervalo: null, hora: null, cabecalho: false};
+  if (/^##\s*/.test(text)) { out.cabecalho = true; text = text.replace(/^##\s*/, ''); }
+  text = text.replace(/\bp([1-4])\b/gi, (m, n) => { out.prio = ['alta','media','baixa','nenhuma'][Number(n) - 1]; return ' '; });
+  const areas = {prof:'prof', professor:'prof', dp:'dp', analista:'dp', pessoal:'pessoal'};
+  text = text.replace(/#([\wÀ-ú]+)/g, (m, w) => {
+    const a = areas[w.toLowerCase()];
+    if (a) { out.area = a; return ' '; }
+    return m;
+  });
+  text = text.replace(/@([\wÀ-ú-]+)/g, (m, w) => { out.labels.push(w); return ' '; });
+  text = text.replace(/\ba cada (\d+) dias?\b/i, (m, n) => { out.rec = 'cada'; out.intervalo = Math.max(1, parseInt(n, 10)); return ' '; });
+  if (/\bhoje\b/i.test(text)) { out.day = 'hoje'; text = text.replace(/\bhoje\b/ig, ' '); }
+  if (/(^|\s)amanh[ãa](?=\s|$)/i.test(text)) { out.day = 'amanha'; text = text.replace(/(^|\s)amanh[ãa](?=\s|$)/ig, ' '); }
+  text = text.replace(/(^|\s)(?:às|as|à|a)?\s*(\d{1,2})(?::(\d{2}))?\s*h\b/i, (m, pre, h, mm) => {
+    out.hora = String(h).padStart(2, '0') + ':' + (mm || '00');
+    return ' ';
+  });
+  out.text = text.replace(/\s+/g, ' ').trim();
+  return out;
+}
+function buildTask(q, base){
+  const now = new Date();
+  const day = q.day || base.day || 'hoje';
+  const rec = q.rec || base.rec || 'nenhuma';
+  const area = q.area || base.area || 'pessoal';
+  let lembrete = null;
+  if (q.hora) {
+    const d = new Date(now);
+    if (day === 'amanha') d.setDate(d.getDate() + 1);
+    lembrete = ymd(d) + 'T' + q.hora;
+  }
+  return {
+    id: uid(), text: q.text || '', prio: q.prio || base.prio || 'media', day, rec,
+    diaMes: base.diaMes || 1, area, date: base.date || null, dias: base.dias || [],
+    intervalo: q.intervalo || null, inicio: rec === 'cada' ? ymd(now) : null,
+    labels: q.labels || [], hora: q.hora || null,
+    lembrete, avisado: lembrete ? new Date(lembrete) < now : false,
+    tipo: q.cabecalho ? 'cabecalho' : null, subs: [], desc: '',
+    lastDone: null, done: false
+  };
+}
 function addFromDump(){
   const dump = $('dump');
   const lines = dump.value.split('\n').map(s => s.trim()).filter(Boolean);
   if (!lines.length) return;
-
-  const prio = $('newPrio').value;
-  const day = $('newDay').value;
-  const rec = $('newRec').value;
-  /* Dentro de uma área, a tarefa entra nela; em Todas, usa o seletor "Área padrão" */
-  const a = area !== 'todas' ? area : $('newArea').value;
-  const diaMes = clampDay($('newDiaMes').value);
-  const date = rec === 'data' ? ($('newDate').value || null) : null;
-  const dias = rec === 'dias' ? newDiasSel.slice() : [];
-
-  lines.forEach(text => tasks.push({
-    id: uid(), text, prio, day, rec, diaMes, area: a, date, dias, lastDone: null, done: false
-  }));
+  const base = {
+    prio: $('newPrio').value,
+    day: $('newDay').value,
+    rec: $('newRec').value,
+    diaMes: clampDay($('newDiaMes').value),
+    area: area !== 'todas' ? area : $('newArea').value,
+    date: $('newRec').value === 'data' ? ($('newDate').value || null) : null,
+    dias: $('newRec').value === 'dias' ? newDiasSel.slice() : []
+  };
+  lines.forEach(line => {
+    const q = parseQuick(line);
+    if (!q.text && !q.cabecalho) return;
+    tasks.push(buildTask(q, base));
+  });
   dump.value = '';
   render();
 }
@@ -1032,8 +1374,37 @@ applyArea(area);
 showTimer();
 render();
 $('reloadBtn').addEventListener('click', () => location.reload());
+if (!('Notification' in window)) { $('notifBtn').hidden = true; }
+$('notifBtn').addEventListener('click', async () => {
+  const r = await Notification.requestPermission();
+  $('notifBtn').textContent = r === 'granted' ? 'Avisos ativados' : 'Avisos não permitidos';
+});
+function mostrarAviso(texto){
+  if ('Notification' in window && Notification.permission === 'granted') {
+    try { new Notification('Lembrete', {body: texto}); } catch(e){}
+  }
+  const p = document.createElement('p');
+  p.className = 'aviso';
+  p.textContent = '🔔 ' + texto;
+  $('avisos').appendChild(p);
+  setTimeout(() => p.remove(), 15000);
+}
+function checkReminders(){
+  const now = Date.now();
+  let changed = false;
+  tasks.forEach(t => {
+    if (t.lembrete && !t.avisado && new Date(t.lembrete).getTime() <= now) {
+      t.avisado = true;
+      changed = true;
+      mostrarAviso(t.text);
+    }
+  });
+  if (changed) persist();
+}
+setInterval(checkReminders, 20000);
 applyMode('simple');
 initAuth();
+checkReminders();
 </script>
 </body>
 </html>
