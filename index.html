@@ -110,6 +110,13 @@ button.primary,button.mic.on{background:var(--accent);border-color:var(--accent)
 .mt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mt-area{max-width:110px}
 .meta .late{color:#d9534f;font-weight:600}
+.mt-click{cursor:pointer}
+.mt-click:hover{color:var(--text);text-decoration:underline}
+.mt-muted{opacity:.6}
+.pop.pop-float{position:fixed;bottom:auto;right:auto;width:min(92vw,280px)}
+.pop-opt{display:block;width:100%;text-align:left;border:none;background:transparent;box-shadow:none;padding:8px 10px;border-radius:8px}
+.pop-opt:hover{background:var(--soft);opacity:1}
+.pop-opt.sel{font-weight:700;color:var(--accent)}
 @media (max-width:520px){.mt-area,.meta .mt:not(.late){display:none}}
 .task:hover{background:var(--card)}
 .task.done .title{opacity:.4;text-decoration:line-through}
@@ -1203,14 +1210,19 @@ function makeItem(t){
 
   const meta = document.createElement('div');
   meta.className = 'meta';
-  const addM = (txt, cls) => {
+  const addM = (txt, cls, onClick) => {
     const sp = document.createElement('span');
     sp.className = 'mt' + (cls ? ' ' + cls : '');
     sp.textContent = txt;
+    if (onClick) {
+      sp.classList.add('mt-click');
+      sp.addEventListener('click', e => { e.stopPropagation(); onClick(sp); });
+    }
     meta.appendChild(sp);
+    return sp;
   };
   if (focusId === t.id) addM('⏱ em foco');
-  if (t.area) addM(AREA_LABEL[t.area] || '', 'mt-area');
+  if (t.area) addM(AREA_LABEL[t.area] || '', 'mt-area', el => openAreaPop(t, el));
   (t.labels || []).forEach(l => addM('@' + l));
   if (t.hora) addM('🕒 ' + t.hora);
   if (t.rec && t.rec !== 'nenhuma' && t.rec !== 'data' && !t.done) addM('↻ ' + (t.rec === 'cada' ? 'a cada ' + (t.intervalo || 1) + ' dias' : REC_LABEL[t.rec]));
@@ -1219,7 +1231,8 @@ function makeItem(t){
   if (t.pomodoros) addM('🍅 ' + t.pomodoros);
   if (!t.done) {
     const due = dueDateOf(t, now);
-    if (due) addM(dueText(due, now), isOverdue(t, now) ? 'late' : '');
+    if (due) addM(dueText(due, now), isOverdue(t, now) ? 'late' : '', el => openTaskDatePop(t, el));
+    else addM('Sem data', 'mt-muted', el => openTaskDatePop(t, el));
   }
 
   /* Opções: só aparecem ao abrir a engrenagem */
@@ -1386,78 +1399,121 @@ function buildTask(q, base){
   };
 }
 const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+/* Popover ancorado a um elemento da tela */
+function openPopAt(anchor, build, onCancel){
+  const back = document.createElement('div');
+  back.className = 'pop-back';
+  const pop = document.createElement('div');
+  pop.className = 'pop pop-float';
+  pop.setAttribute('role', 'dialog');
+  pop.addEventListener('click', e => e.stopPropagation());
+  const api = {
+    close: () => back.remove(),
+    cancel: () => { back.remove(); if (onCancel) onCancel(); }
+  };
+  back.addEventListener('click', api.cancel);
+  build(pop, api);
+  back.appendChild(pop);
+  document.body.appendChild(back);
+  const r = anchor.getBoundingClientRect();
+  const pw = pop.offsetWidth, ph = pop.offsetHeight;
+  pop.style.left = Math.min(Math.max(8, r.left), window.innerWidth - pw - 8) + 'px';
+  let top = r.bottom + 6;
+  if (top + ph > window.innerHeight - 8) top = Math.max(8, r.top - ph - 6);
+  pop.style.top = top + 'px';
+  return api;
+}
+/* Mini calendário em popover. onPick(iso, dataObj) ao escolher um dia. */
+function openDatePicker(anchor, selIso, onPick, extra, onCancel){
+  const base = selIso ? new Date(selIso + 'T00:00') : new Date();
+  let view = new Date(base.getFullYear(), base.getMonth(), 1);
+  const today = todayStart(new Date());
+  openPopAt(anchor, (pop, api) => {
+    const draw = () => {
+      pop.innerHTML = '';
+      const nav = document.createElement('div');
+      nav.className = 'mcal-nav';
+      const prev = document.createElement('button');
+      prev.textContent = '‹';
+      prev.setAttribute('aria-label', 'Mês anterior');
+      prev.addEventListener('click', () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); draw(); });
+      const next = document.createElement('button');
+      next.textContent = '›';
+      next.setAttribute('aria-label', 'Próximo mês');
+      next.addEventListener('click', () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); draw(); });
+      const title = document.createElement('strong');
+      title.textContent = MESES[view.getMonth()] + ' ' + view.getFullYear();
+      const x = document.createElement('button');
+      x.textContent = '✕';
+      x.setAttribute('aria-label', 'Fechar');
+      x.addEventListener('click', api.cancel);
+      nav.append(prev, title, next, x);
+
+      const grid = document.createElement('div');
+      grid.className = 'mcal';
+      WEEKDAYS.forEach(w => {
+        const h = document.createElement('div');
+        h.className = 'mcal-h';
+        h.textContent = w.slice(0, 1);
+        grid.appendChild(h);
+      });
+      for (let i = 0; i < view.getDay(); i++) grid.appendChild(document.createElement('div'));
+      const last = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+      const selected = selIso || '';
+      for (let d = 1; d <= last; d++) {
+        const dt = new Date(view.getFullYear(), view.getMonth(), d);
+        const bt = document.createElement('button');
+        bt.textContent = d;
+        if (dt.getTime() === today.getTime()) bt.classList.add('today');
+        if (ymd(dt) === selected) bt.classList.add('sel');
+        bt.setAttribute('aria-label', d + ' de ' + MESES[dt.getMonth()]);
+        bt.addEventListener('click', () => { api.close(); onPick(ymd(dt), dt); });
+        grid.appendChild(bt);
+      }
+      pop.append(nav, grid);
+      if (extra) {
+        const ex = document.createElement('button');
+        ex.className = 'pop-reset';
+        ex.textContent = extra.label;
+        ex.addEventListener('click', () => { api.close(); extra.fn(); });
+        pop.appendChild(ex);
+      }
+    };
+    draw();
+  }, onCancel);
+}
 function openCalendarPop(){
   const sel = $('newDay');
   const dateInp = $('newDate');
-  const start = dateInp.value ? new Date(dateInp.value + 'T00:00') : new Date();
-  let view = new Date(start.getFullYear(), start.getMonth(), 1);
-  const today = todayStart(new Date());
-
-  const back = document.createElement('div');
-  back.className = 'pop-back';
-  const close = () => {
-    back.remove();
-    sel.value = dateInp.value ? 'data' : 'hoje';
-  };
-  back.addEventListener('click', close);
-  const pop = document.createElement('div');
-  pop.className = 'pop';
-  pop.setAttribute('role', 'dialog');
-  pop.setAttribute('aria-label', 'Escolher dia');
-  pop.addEventListener('click', e => e.stopPropagation());
-  back.appendChild(pop);
-
-  const draw = () => {
-    pop.innerHTML = '';
-    const nav = document.createElement('div');
-    nav.className = 'mcal-nav';
-    const prev = document.createElement('button');
-    prev.textContent = '‹';
-    prev.setAttribute('aria-label', 'Mês anterior');
-    prev.addEventListener('click', () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); draw(); });
-    const next = document.createElement('button');
-    next.textContent = '›';
-    next.setAttribute('aria-label', 'Próximo mês');
-    next.addEventListener('click', () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); draw(); });
-    const title = document.createElement('strong');
-    title.textContent = MESES[view.getMonth()] + ' ' + view.getFullYear();
-    const x = document.createElement('button');
-    x.textContent = '✕';
-    x.setAttribute('aria-label', 'Fechar');
-    x.addEventListener('click', close);
-    nav.append(prev, title, next, x);
-
-    const grid = document.createElement('div');
-    grid.className = 'mcal';
-    WEEKDAYS.forEach(w => {
-      const h = document.createElement('div');
-      h.className = 'mcal-h';
-      h.textContent = w.slice(0, 1);
-      grid.appendChild(h);
+  openDatePicker(sel, dateInp.value, (iso, dt) => {
+    dateInp.value = iso;
+    sel.querySelector('option[value="data"]').textContent = 'Dia ' + String(dt.getDate()).padStart(2, '0') + '/' + String(dt.getMonth() + 1).padStart(2, '0');
+    sel.value = 'data';
+  }, null, () => { sel.value = dateInp.value ? 'data' : 'hoje'; });
+}
+function openAreaPop(t, anchor){
+  openPopAt(anchor, (pop, api) => {
+    const h = document.createElement('div');
+    h.className = 'pop-h';
+    const st = document.createElement('strong');
+    st.textContent = 'Mudar área';
+    h.appendChild(st);
+    pop.appendChild(h);
+    [['prof','Professor'], ['dp','Analista DP'], ['pessoal','Pessoal']].forEach(([k, l]) => {
+      const bt = document.createElement('button');
+      bt.className = 'pop-opt' + (t.area === k ? ' sel' : '');
+      bt.textContent = l;
+      bt.addEventListener('click', () => { t.area = k; t.caixa = false; api.close(); render(); });
+      pop.appendChild(bt);
     });
-    for (let i = 0; i < view.getDay(); i++) grid.appendChild(document.createElement('div'));
-    const last = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
-    const selected = dateInp.value;
-    for (let d = 1; d <= last; d++) {
-      const dt = new Date(view.getFullYear(), view.getMonth(), d);
-      const b = document.createElement('button');
-      b.textContent = d;
-      if (dt.getTime() === today.getTime()) b.classList.add('today');
-      if (ymd(dt) === selected) b.classList.add('sel');
-      b.setAttribute('aria-label', d + ' de ' + MESES[dt.getMonth()]);
-      b.addEventListener('click', () => {
-        dateInp.value = ymd(dt);
-        const opt = sel.querySelector('option[value="data"]');
-        opt.textContent = 'Dia ' + String(d).padStart(2, '0') + '/' + String(dt.getMonth() + 1).padStart(2, '0');
-        sel.value = 'data';
-        back.remove();
-      });
-      grid.appendChild(b);
-    }
-    pop.append(nav, grid);
-  };
-  draw();
-  document.body.appendChild(back);
+  });
+}
+function openTaskDatePop(t, anchor){
+  openDatePicker(anchor, t.date || '', iso => {
+    t.rec = 'data';
+    t.date = iso;
+    render();
+  }, t.date ? {label: 'Remover data', fn: () => { t.rec = 'nenhuma'; t.date = null; render(); }} : null);
 }
 $('newDay').addEventListener('change', () => { if ($('newDay').value === 'data') openCalendarPop(); });
 function resetPickedDay(){
