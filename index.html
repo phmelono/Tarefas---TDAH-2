@@ -485,19 +485,34 @@ function dueDateOf(t, now){
   return null;
 }
 function inArea(t){ if (area === 'caixa') return !!t.caixa; return area === 'todas' || (t.area || 'pessoal') === area; }
-function groupKey(t){ return t.rec === 'data' ? t.date : t.day; }
-function groupLabel(t){ return t.rec === 'data' ? formatDate(t.date) : DAY_LABEL[t.day]; }
+/* Visão Por dia: grupo pela data definida (ou pelo dia escolhido, convertido em data).
+   o = ordem do grupo; key = identificador do grupo; label = texto do cabeçalho. */
+function diaInfo(t, now){
+  if (t.tipo === 'cabecalho') return {o: '', key: 'h' + t.id, label: ''};
+  const today = todayStart(now);
+  const endWeek = new Date(today.getFullYear(), today.getMonth(), today.getDate() + (7 - today.getDay()) % 7);
+  const nextEnd = new Date(endWeek.getFullYear(), endWeek.getMonth(), endWeek.getDate() + 7);
+  const d = dueDateOf(t, now);
+  if (!d) return {o: '3', key: 'semana', label: DAY_LABEL.semana};
+  const diff = Math.round((d - today) / 86400000);
+  const dd = String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth()+1).padStart(2,'0');
+  const k = dk(d);
+  if (diff === 0) return {o: '0', key: 'hoje', label: 'Hoje · ' + dd, due: k};
+  if (diff === 1) return {o: '1', key: 'amanha', label: 'Amanhã · ' + dd, due: k};
+  if (d <= endWeek) return {o: '2' + k, key: k, label: WEEKDAYS[d.getDay()] + ' · ' + dd, due: k};
+  if (d <= nextEnd) return {o: '4', key: 'proxima', label: 'Próxima semana', due: k};
+  return {o: '6' + k, key: k, label: formatDate(k), due: k};
+}
 
 function sortPending(list){
   const pk = (t) => t.tipo === 'cabecalho' ? -1 : (PRIO_ORDER[t.prio || 'media'] ?? 1);
   if (view === 'dia') {
     const now = new Date();
     list.sort((a, b) => {
-      const da = a.rec === 'data', db = b.rec === 'data';
-      if (da && db) return a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
-      if (da) return -1;
-      if (db) return 1;
-      return DAY_ORDER.indexOf(a.day) - DAY_ORDER.indexOf(b.day) || pk(a) - pk(b);
+      const ia = diaInfo(a, now), ib = diaInfo(b, now);
+      if (ia.o !== ib.o) return ia.o < ib.o ? -1 : 1;
+      if (ia.due !== ib.due) return (ia.due || '') < (ib.due || '') ? -1 : 1;
+      return pk(a) - pk(b);
     });
   } else if (sortBy === 'data') {
     const now = new Date();
@@ -780,7 +795,7 @@ function renderList(){
   const base = tasks.filter(inArea)
     .filter(t => filtPrio === 'todas' || (t.prio || 'media') === filtPrio)
     .filter(t => filtLabel === 'todas' || (t.labels || []).includes(filtLabel));
-  const pending = sortPending(base.filter(t => !t.done && !isHidden(t, now)));
+  const pending = sortPending(base.filter(t => !t.done && (!isHidden(t, now) || (view === 'dia' && !diaInfo(t, now).o.startsWith('6')))));
   const done = base.filter(t => t.done);
 
   if (!pending.length && !done.length) {
@@ -792,8 +807,8 @@ function renderList(){
   let lastKey = null;
   pending.forEach(t => {
     if (view === 'dia' && t.tipo !== 'cabecalho') {
-      const k = groupKey(t);
-      if (k !== lastKey) { addGroup(list, groupLabel(t)); lastKey = k; }
+      const info = diaInfo(t, new Date());
+      if (info.key !== lastKey) { addGroup(list, info.label); lastKey = info.key; }
     }
     const el = makeItem(t);
     if (area === 'caixa') el.appendChild(organizarBtn(t));
