@@ -1092,9 +1092,9 @@ function simpleRow(t){
   const title = document.createElement('div');
   title.className = 'title';
   title.textContent = t.text;
-  title.style.cursor = 'pointer';
-  title.title = 'Toque para editar';
-  title.addEventListener('click', () => startEdit(t, title));
+  title.style.cursor = 'text';
+  title.title = 'Clique duas vezes para editar';
+  title.addEventListener('dblclick', () => startEdit(t, title));
 
   const running = focusId === t.id && timerId;
   const clock = document.createElement('button');
@@ -1196,6 +1196,9 @@ function makeItem(t){
   const title = document.createElement('div');
   title.className = 'title';
   title.textContent = t.text;
+  title.style.cursor = 'text';
+  title.title = 'Clique duas vezes para editar';
+  title.addEventListener('dblclick', () => startEdit(t, title));
   body.appendChild(title);
 
   const meta = document.createElement('div');
@@ -1331,12 +1334,7 @@ function makeItem(t){
   });
 
   li.append(cb, body, meta, gear, del);
-  li.style.cursor = 'pointer';
-  li.addEventListener('click', e => {
-    if (e.target.closest('button,input,select,textarea,label,a,.opts')) return;
-    if (openTasks.has(t.id)) openTasks.delete(t.id); else openTasks.add(t.id);
-    render();
-  });
+
   return li;
 }
 
