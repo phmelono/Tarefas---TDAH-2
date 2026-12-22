@@ -40,11 +40,11 @@ section:nth-of-type(3){grid-area:timer;align-self:start}
 .mcal button.sel{background:var(--accent);color:var(--on-accent)}
 
 /* Modo simples: só o ícone de filtro; as opções abrem num pop-up */
-.fwrap{display:flex;justify-content:flex-end;margin:0 0 10px}
+.fwrap{position:relative;display:flex;justify-content:flex-end;margin:0 0 10px}
 .fbtn{padding:8px 10px;border-radius:10px;line-height:0;color:var(--muted)}
 .fbtn.on{color:var(--accent)}
-.pop-back{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:30}
-.pop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,340px);background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;z-index:31;box-shadow:0 12px 32px rgba(0,0,0,.18)}
+.pop-back{position:fixed;inset:0;background:transparent;z-index:30}
+.pop{position:absolute;bottom:calc(100% + 6px);right:0;width:min(88vw,280px);background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;z-index:31;box-shadow:0 12px 32px rgba(0,0,0,.18)}
 .pop-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
 .pop select{width:100%}
 .pop-reset{align-self:flex-start;font-size:.85rem;color:var(--muted)}
@@ -983,15 +983,17 @@ function filterWrap(kind){
   btn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
   btn.addEventListener('click', () => { simpleMenuOpen = !simpleMenuOpen; render(); });
   wrap.appendChild(btn);
-  if (simpleMenuOpen) wrap.appendChild(filterMenu(kind));
+  if (simpleMenuOpen) {
+    const back = document.createElement('div');
+    back.className = 'pop-back';
+    back.addEventListener('click', () => { simpleMenuOpen = false; render(); });
+    wrap.append(back, filterMenu(kind));
+  }
   return wrap;
 }
 function simpleFilterBar(){ return filterWrap('simple'); }
 function filterMenu(kind){
   const simple = kind === 'simple';
-  const back = document.createElement('div');
-  back.className = 'pop-back';
-  back.addEventListener('click', () => { simpleMenuOpen = false; render(); });
   const pop = document.createElement('div');
   pop.className = 'pop';
   pop.setAttribute('role', 'dialog');
@@ -1034,8 +1036,7 @@ function filterMenu(kind){
     reset
   );
   pop.append(...items);
-  back.appendChild(pop);
-  return back;
+  return pop;
 }
 function renderSimple(list){
   list.appendChild(simpleAddRow());
