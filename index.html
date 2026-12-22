@@ -149,7 +149,7 @@ input,textarea,select{font-size:16px!important}
 .board{display:flex;gap:10px;overflow-x:auto;align-items:flex-start}
 .col{flex:1 0 170px;background:var(--card);border:1px solid var(--soft);border-radius:10px;padding:8px;min-height:120px}
 .col-h{font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
-.card-k{border:1px solid var(--edge);border-radius:8px;padding:8px;margin-bottom:6px;font-size:.9rem;cursor:pointer;background:var(--bg)}
+.card-k{border:1px solid var(--edge);border-radius:8px;padding:8px;margin-bottom:6px;font-size:.9rem;cursor:pointer;background:var(--bg);display:flex;gap:8px;align-items:flex-start}
 .card-k:hover{border-color:var(--accent)}
 .hint{font-size:.8rem;color:var(--muted);margin-top:10px}
 
@@ -715,17 +715,23 @@ function renderPainel(list){
     col.appendChild(h);
     tasks.filter(t => inArea(t) && !t.done && t.tipo !== 'cabecalho' && !isHidden(t, now) && (t.prio || 'media') === p)
       .forEach(t => {
-        const card = document.createElement('div');
+        const card = document.createElement('label');
         card.className = 'card-k';
-        card.textContent = t.text;
-        card.title = 'Toque para concluir';
-        card.addEventListener('click', () => { setDone(t, true); render(); });
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.className = 'check';
+        cb.setAttribute('aria-label', 'Concluir ' + t.text);
+        cb.addEventListener('change', () => { setDone(t, true); render(); });
+        const sp = document.createElement('span');
+        sp.textContent = t.text;
+        sp.style.flex = '1';
+        card.append(cb, sp);
         col.appendChild(card);
       });
     board.appendChild(col);
   });
   list.appendChild(board);
-  list.appendChild(emptyMsg('Toque em uma tarefa para concluí-la.'));
+  list.appendChild(emptyMsg('Marque a caixinha para concluir.'));
 }
 
 function renderFocus(list){
