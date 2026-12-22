@@ -955,6 +955,7 @@ function renderPainel(list){
       .forEach(t => {
         const card = document.createElement('label');
         card.className = 'card-k';
+        if (area === 'todas' && AREA_COLOR[t.area]) card.style.boxShadow = 'inset 4px 0 0 ' + AREA_COLOR[t.area];
         const cb = document.createElement('input');
         cb.type = 'checkbox';
         cb.className = 'check';
@@ -1347,6 +1348,7 @@ function makeItem(t){
   const now = new Date();
   const li = document.createElement('div');
   li.className = 'task' + (t.done ? ' done' : '');
+  if (area === 'todas' && AREA_COLOR[t.area]) li.style.boxShadow = 'inset 4px 0 0 ' + AREA_COLOR[t.area];
 
   const cb = document.createElement('input');
   cb.type = 'checkbox';
