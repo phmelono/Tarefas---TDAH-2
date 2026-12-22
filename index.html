@@ -1705,11 +1705,11 @@ if (!SR) {
 /* Modo normal / simples */
 function applyMode(mode){
   document.body.classList.toggle('simple', mode === 'simple');
-  document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+  document.querySelectorAll('#modes button[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
   try { localStorage.setItem('organizador-mode', mode); } catch(e){}
   render();
 }
-document.querySelectorAll('#modes button').forEach(b => b.addEventListener('click', () => applyMode(b.dataset.mode)));
+document.querySelectorAll('#modes button[data-mode]').forEach(b => b.addEventListener('click', () => applyMode(b.dataset.mode)));
 
 /* Navegação por área e por visualização */
 document.querySelectorAll('#areas button').forEach(b => {
@@ -1804,6 +1804,7 @@ $('tReset').addEventListener('click', () => {
 /* ---------- Início ---------- */
 (function restoreUi(){
   const u = loadUi();
+  document.body.classList.toggle('simple', (u.mode || 'simple') === 'simple');
   const VIEWS = ['prio','dia','hoje','breve','calendario','painel','foco','tempo'];
   const AREAS = ['caixa','todas','prof','dp','pessoal'];
   if (VIEWS.includes(u.view)) view = u.view;
