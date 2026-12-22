@@ -242,6 +242,9 @@ input,textarea,select{font-size:16px!important}
 .card-k.ghost{position:fixed;pointer-events:none;z-index:60;margin:0;box-shadow:0 10px 24px rgba(0,0,0,.18);opacity:.95;background:var(--card)}
 .card-k.dragging{opacity:.35}
 .col.drop{outline:2px dashed var(--accent);outline-offset:-4px}
+.seg{display:flex;gap:6px;margin-bottom:14px}
+.seg button{border-radius:999px;padding:5px 12px;font-size:.85rem}
+.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .hint{font-size:.8rem;color:var(--muted);margin-top:10px}
 
 /* Temporizador */
@@ -386,6 +389,7 @@ let simpleAreaPref = 'prof';
 let filtPrio = 'todas';
 let filtLabel = 'todas';
 let sortBy = 'prioridade';
+let painelBy = 'prio';
 let simpleArea = 'todas';
 let simpleFPrio = 'todas';
 let simpleFLabel = 'todas';
@@ -620,6 +624,7 @@ function saveUi(){
       view, area, filtPrio, filtLabel, sortBy, showDone,
       simpleArea, simpleFPrio, simpleFLabel, simpleAreaPref,
       scroll: scrollReady ? window.scrollY : (loadUi().scroll || 0),
+      painelBy,
       noSide: document.body.classList.contains('no-side'),
       noTimer: document.body.classList.contains('no-timer')
     }));
@@ -863,7 +868,7 @@ function bindDrag(card, t){
     d.ghost.style.left = (e.clientX - 20) + 'px';
     d.ghost.style.top = (e.clientY - 16) + 'px';
     document.querySelectorAll('.col.drop').forEach(c => c.classList.remove('drop'));
-    const col = document.elementFromPoint(e.clientX, e.clientY)?.closest('.col[data-prio]');
+    const col = document.elementFromPoint(e.clientX, e.clientY)?.closest('.col[data-key]');
     if (col) col.classList.add('drop');
   });
   const end = e => {
@@ -876,8 +881,11 @@ function bindDrag(card, t){
     if (!d.moved) return;
     dragJustEnded = true;
     setTimeout(() => { dragJustEnded = false; }, 300);
-    const col = document.elementFromPoint(e.clientX, e.clientY)?.closest('.col[data-prio]');
-    if (col && col.dataset.prio !== (t.prio || 'media')) t.prio = col.dataset.prio;
+    const col = document.elementFromPoint(e.clientX, e.clientY)?.closest('.col[data-key]');
+    if (col) {
+      if (painelBy === 'prio') { if (col.dataset.key !== (t.prio || 'media')) t.prio = col.dataset.key; }
+      else applyDropDate(t, col.dataset.key);
+    }
     render();
   };
   card.addEventListener('pointerup', end);
@@ -886,19 +894,54 @@ function bindDrag(card, t){
     if (dragJustEnded) { e.preventDefault(); dragJustEnded = false; }
   });
 }
+/* Painel: colunas por prioridade ou por data */
+const PAINEL_DATA = [['atrasada','Atrasadas'], ['hoje','Hoje'], ['amanha','Amanhã'], ['semana','Próximos 7 dias'], ['depois','Depois'], ['sem','Sem data']];
+function painelDateKey(t, now){
+  const due = dueDateOf(t, now);
+  if (!due) return 'sem';
+  if (isOverdue(t, now)) return 'atrasada';
+  const diff = Math.round((due - todayStart(now)) / 86400000);
+  if (diff <= 0) return 'hoje';
+  if (diff === 1) return 'amanha';
+  if (diff <= 7) return 'semana';
+  return 'depois';
+}
+/* Arrastar para Hoje, Amanhã ou Sem data muda a data; as outras colunas não mudam */
+function applyDropDate(t, key){
+  const today = todayStart(new Date());
+  if (key === 'hoje') { t.rec = 'data'; t.date = ymd(today); }
+  else if (key === 'amanha') { t.rec = 'data'; t.date = ymd(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1)); }
+  else if (key === 'sem') { t.rec = 'nenhuma'; t.date = null; t.day = 'semana'; }
+}
 function renderPainel(list){
   const now = new Date();
+  const seg = document.createElement('div');
+  seg.className = 'seg';
+  [['prio','Por prioridade'], ['data','Por data']].forEach(([k, l]) => {
+    const bt = document.createElement('button');
+    bt.textContent = l;
+    bt.setAttribute('aria-pressed', String(painelBy === k));
+    bt.addEventListener('click', () => { painelBy = k; render(); });
+    seg.appendChild(bt);
+  });
+  list.appendChild(seg);
+
+  const cols = painelBy === 'data'
+    ? PAINEL_DATA.map(([k, l]) => [k, l, t => painelDateKey(t, now) === k])
+    : [['alta','P1 Alta'], ['media','P2 Média'], ['baixa','P3 Baixa'], ['nenhuma','P4 Sem prioridade']]
+        .map(([k, l]) => [k, l, t => (t.prio || 'media') === k]);
+
   const board = document.createElement('div');
   board.className = 'board';
-  [['alta','P1 Alta'], ['media','P2 Média'], ['baixa','P3 Baixa'], ['nenhuma','P4 Sem prioridade']].forEach(([p, l]) => {
+  cols.forEach(([key, label, match]) => {
     const col = document.createElement('div');
     col.className = 'col';
-    col.dataset.prio = p;
+    col.dataset.key = key;
     const h = document.createElement('div');
     h.className = 'col-h';
-    h.textContent = l;
+    h.textContent = label;
     col.appendChild(h);
-    tasks.filter(t => inArea(t) && !t.done && t.tipo !== 'cabecalho' && !isHidden(t, now) && (t.prio || 'media') === p)
+    tasks.filter(t => inArea(t) && !t.done && t.tipo !== 'cabecalho' && (painelBy === 'data' || !isHidden(t, now)) && match(t))
       .forEach(t => {
         const card = document.createElement('label');
         card.className = 'card-k';
@@ -917,7 +960,7 @@ function renderPainel(list){
     board.appendChild(col);
   });
   list.appendChild(board);
-  list.appendChild(emptyMsg('Marque a caixinha para concluir.'));
+  list.appendChild(emptyMsg(painelBy === 'data' ? 'Arraste para Hoje, Amanhã ou Sem data para mudar o dia.' : 'Marque a caixinha para concluir. Arraste para mudar a prioridade.'));
 }
 
 function renderFocus(list){
@@ -1828,6 +1871,7 @@ $('tReset').addEventListener('click', () => {
   if (AREAS.includes(u.area)) area = u.area;
   if (['prioridade','data','nome'].includes(u.sortBy)) sortBy = u.sortBy;
   if (typeof u.showDone === 'boolean') showDone = u.showDone;
+  if (['prio','data'].includes(u.painelBy)) painelBy = u.painelBy;
   if (typeof u.filtPrio === 'string') filtPrio = u.filtPrio;
   if (typeof u.filtLabel === 'string') filtLabel = u.filtLabel;
   if (AREAS.includes(u.simpleArea)) simpleArea = u.simpleArea;
