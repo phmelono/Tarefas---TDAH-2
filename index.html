@@ -321,6 +321,9 @@ let simpleAreaPref = 'prof';
 let filtPrio = 'todas';
 let filtLabel = 'todas';
 let sortBy = 'prioridade';
+let simpleArea = 'todas';
+let simpleFPrio = 'todas';
+let simpleFLabel = 'todas';
 let newDiasSel = [];
 const openTasks = new Set();
 
@@ -927,12 +930,34 @@ function startEdit(t, titleEl){
   inp.select();
 }
 
+function simpleFilterBar(){
+  const bar = document.createElement('div');
+  bar.className = 'filtros';
+  const labelMap = {todas: 'Todas as etiquetas'};
+  [...new Set(tasks.flatMap(t => t.labels || []))].forEach(l => { labelMap[l] = '@' + l; });
+  bar.append(
+    select({todas:'Todas as áreas', prof:'Professor', dp:'Analista DP', pessoal:'Pessoal'}, simpleArea, v => {
+      simpleArea = v;
+      if (v !== 'todas') simpleAreaPref = v;
+      render();
+    }),
+    select({todas:'Todas as prioridades', alta:'P1 Alta', media:'P2 Média', baixa:'P3 Baixa', nenhuma:'P4 Sem prioridade'}, simpleFPrio, v => { simpleFPrio = v; render(); }),
+    select(labelMap, simpleFLabel, v => { simpleFLabel = v; render(); }),
+    select({prioridade:'Ordenar: prioridade', data:'Ordenar: data', nome:'Ordenar: nome'}, sortBy, v => { sortBy = v; render(); })
+  );
+  return bar;
+}
 function renderSimple(list){
   list.appendChild(simpleAddRow());
+  list.appendChild(simpleFilterBar());
   const now = new Date();
-  const pending = tasks.filter(t => !t.done && !isHidden(t, now)).sort((a, b) => PRIO_ORDER[a.prio] - PRIO_ORDER[b.prio]);
-  const done = tasks.filter(t => t.done);
-  if (!pending.length && !done.length) { list.appendChild(emptyMsg('Nenhuma tarefa ainda.')); return; }
+  const base = tasks.filter(t =>
+    (simpleArea === 'todas' || (t.area || 'pessoal') === simpleArea) &&
+    (simpleFPrio === 'todas' || (t.prio || 'media') === simpleFPrio) &&
+    (simpleFLabel === 'todas' || (t.labels || []).includes(simpleFLabel)));
+  const pending = sortPending(base.filter(t => !t.done && !isHidden(t, now)));
+  const done = base.filter(t => t.done);
+  if (!pending.length && !done.length) { list.appendChild(emptyMsg('Nada com esses filtros.')); return; }
   if (done.length) doneToggle(list, done.length);
   pending.forEach(t => list.appendChild(simpleRow(t)));
   if (done.length && showDone) done.forEach(t => list.appendChild(simpleRow(t)));
