@@ -1555,6 +1555,7 @@ function makeItem(t){
   del.textContent = '✕';
   del.setAttribute('aria-label', 'Apagar tarefa');
   del.addEventListener('click', () => {
+    if (!confirm('Tem certeza que quer excluir esta tarefa?\n"' + t.text + '"')) return;
     tasks = tasks.filter(x => x.id !== t.id);
     openTasks.delete(t.id);
     render();
