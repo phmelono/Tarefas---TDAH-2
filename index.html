@@ -38,6 +38,8 @@ section:nth-of-type(3){grid-area:timer;align-self:start}
 .side nav button[aria-pressed="true"]{background:var(--card);color:var(--text);font-weight:600;border:none;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 .side .areas button::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--dot);flex:none}
 .side .areas button[data-area="todas"]{--dot:#787774}
+.side .areas button[data-area="caixa"]{--dot:#c48a1e}
+.organize{margin-left:auto;font-size:.8rem;padding:4px 10px;border-radius:999px;flex:none}
 .side .areas button[data-area="prof"]{--dot:#4a7fc1}
 .side .areas button[data-area="dp"]{--dot:#c2578a}
 .side .areas button[data-area="pessoal"]{--dot:#4f9a63}
@@ -211,6 +213,7 @@ input,textarea,select{font-size:16px!important}
 <aside class="side" aria-label="Navegação">
   <p class="side-h">Áreas</p>
   <nav class="areas" id="areas" aria-label="Área">
+      <button data-area="caixa" aria-pressed="false">Caixa de entrada<span class="cnt" data-cnt="caixa"></span></button>
       <button data-area="todas" aria-pressed="true">Todas<span class="cnt" data-cnt="todas"></span></button>
       <button data-area="prof" aria-pressed="false">Professor<span class="cnt" data-cnt="prof"></span></button>
       <button data-area="dp" aria-pressed="false">Analista DP<span class="cnt" data-cnt="dp"></span></button>
@@ -305,6 +308,7 @@ const WEEKDAYS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 
 /* Cores por área: claro e escuro */
 const AREA_THEME = {
+  caixa:   {light:{bg:'#f6f5f1', card:'#fffffe', accent:'#c48a1e', edge:'#e3e2de', soft:'#efeeea'}, dark:{bg:'#191919', card:'#202020', accent:'#e2b35a', edge:'#3a3a38', soft:'#2a2a28'}},
   todas:   {light:{bg:'#f6f5f1', card:'#fffffe', accent:'#787774', edge:'#e3e2de', soft:'#efeeea'}, dark:{bg:'#191919', card:'#202020', accent:'#b4b3ae', edge:'#3a3a38', soft:'#2a2a28'}},
   prof:    {light:{bg:'#f6f5f1', card:'#fffffe', accent:'#4a7fc1', edge:'#e3e2de', soft:'#efeeea'}, dark:{bg:'#191919', card:'#202020', accent:'#7aa8e0', edge:'#3a3a38', soft:'#2a2a28'}},
   dp:      {light:{bg:'#f6f5f1', card:'#fffffe', accent:'#c2578a', edge:'#e3e2de', soft:'#efeeea'}, dark:{bg:'#191919', card:'#202020', accent:'#e586b0', edge:'#3a3a38', soft:'#2a2a28'}},
@@ -414,7 +418,7 @@ function dueDateOf(t, now){
   }
   return null;
 }
-function inArea(t){ return area === 'todas' || (t.area || 'pessoal') === area; }
+function inArea(t){ if (area === 'caixa') return !!t.caixa; return area === 'todas' || (t.area || 'pessoal') === area; }
 function groupKey(t){ return t.rec === 'data' ? t.date : t.day; }
 function groupLabel(t){ return t.rec === 'data' ? formatDate(t.date) : DAY_LABEL[t.day]; }
 
@@ -614,9 +618,17 @@ function updateCounts(){
   const now = new Date();
   document.querySelectorAll('[data-cnt]').forEach(el => {
     const a = el.dataset.cnt;
-    const n = tasks.filter(t => !t.done && t.tipo !== 'cabecalho' && !isHidden(t, now) && (a === 'todas' || (t.area || 'pessoal') === a)).length;
+    const n = tasks.filter(t => !t.done && t.tipo !== 'cabecalho' && !isHidden(t, now) && (a === 'todas' || (a === 'caixa' ? t.caixa : (t.area || 'pessoal') === a))).length;
     el.textContent = n || '';
   });
+}
+function organizarBtn(t){
+  const b = document.createElement('button');
+  b.className = 'organize';
+  b.textContent = 'Organizar';
+  b.title = 'Tirar da caixa de entrada';
+  b.addEventListener('click', () => { t.caixa = false; render(); });
+  return b;
 }
 function renderList(){
   updateCounts();
@@ -657,7 +669,9 @@ function renderList(){
       const k = groupKey(t);
       if (k !== lastKey) { addGroup(list, groupLabel(t)); lastKey = k; }
     }
-    list.appendChild(makeItem(t));
+    const el = makeItem(t);
+    if (area === 'caixa') el.appendChild(organizarBtn(t));
+    list.appendChild(el);
   });
   if (done.length && showDone) done.forEach(t => list.appendChild(makeItem(t)));
 }
@@ -894,7 +908,7 @@ function simpleAddRow(){
     if (!text) return;
     const q = parseQuick(text);
     if (!q.text && !q.cabecalho) return;
-    tasks.push(buildTask(q, {prio: 'media', day: 'hoje', rec: 'nenhuma', diaMes: 1, area: simpleAreaPref, date: null, dias: []}));
+    tasks.push(buildTask(q, {prio: 'media', day: 'hoje', rec: 'nenhuma', diaMes: 1, area: simpleAreaPref, areaChosen: simpleArea !== 'todas' && simpleArea !== 'caixa', date: null, dias: []}));
     render();
     const n = document.getElementById('simpleInput');
     if (n) n.focus();
@@ -936,9 +950,9 @@ function simpleFilterBar(){
   const labelMap = {todas: 'Todas as etiquetas'};
   [...new Set(tasks.flatMap(t => t.labels || []))].forEach(l => { labelMap[l] = '@' + l; });
   bar.append(
-    select({todas:'Todas as áreas', prof:'Professor', dp:'Analista DP', pessoal:'Pessoal'}, simpleArea, v => {
+    select({todas:'Todas as áreas', caixa:'Caixa de entrada', prof:'Professor', dp:'Analista DP', pessoal:'Pessoal'}, simpleArea, v => {
       simpleArea = v;
-      if (v !== 'todas') simpleAreaPref = v;
+      if (v !== 'todas' && v !== 'caixa') simpleAreaPref = v;
       render();
     }),
     select({todas:'Todas as prioridades', alta:'P1 Alta', media:'P2 Média', baixa:'P3 Baixa', nenhuma:'P4 Sem prioridade'}, simpleFPrio, v => { simpleFPrio = v; render(); }),
@@ -952,14 +966,14 @@ function renderSimple(list){
   list.appendChild(simpleFilterBar());
   const now = new Date();
   const base = tasks.filter(t =>
-    (simpleArea === 'todas' || (t.area || 'pessoal') === simpleArea) &&
+    (simpleArea === 'todas' || (simpleArea === 'caixa' ? t.caixa : (t.area || 'pessoal') === simpleArea)) &&
     (simpleFPrio === 'todas' || (t.prio || 'media') === simpleFPrio) &&
     (simpleFLabel === 'todas' || (t.labels || []).includes(simpleFLabel)));
   const pending = sortPending(base.filter(t => !t.done && !isHidden(t, now)));
   const done = base.filter(t => t.done);
   if (!pending.length && !done.length) { list.appendChild(emptyMsg('Nada com esses filtros.')); return; }
   if (done.length) doneToggle(list, done.length);
-  pending.forEach(t => list.appendChild(simpleRow(t)));
+  pending.forEach(t => { const r = simpleRow(t); if (t.caixa) r.appendChild(organizarBtn(t)); list.appendChild(r); });
   if (done.length && showDone) done.forEach(t => list.appendChild(simpleRow(t)));
 }
 function simpleRow(t){
@@ -1259,7 +1273,7 @@ function buildTask(q, base){
     labels: q.labels || [], hora: q.hora || null,
     lembrete, avisado: lembrete ? new Date(lembrete) < now : false,
     tipo: q.cabecalho ? 'cabecalho' : null, subs: [], desc: '',
-    lastDone: null, done: false
+    lastDone: null, done: false, caixa: !q.area && !base.areaChosen
   };
 }
 function addFromDump(){
@@ -1271,7 +1285,8 @@ function addFromDump(){
     day: $('newDay').value,
     rec: $('newRec').value,
     diaMes: clampDay($('newDiaMes').value),
-    area: area !== 'todas' ? area : $('newArea').value,
+    area: area !== 'todas' && area !== 'caixa' ? area : $('newArea').value,
+    areaChosen: area !== 'todas' && area !== 'caixa',
     date: $('newRec').value === 'data' ? ($('newDate').value || null) : null,
     dias: $('newRec').value === 'dias' ? newDiasSel.slice() : []
   };
