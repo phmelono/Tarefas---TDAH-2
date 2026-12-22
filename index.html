@@ -70,13 +70,13 @@ section:nth-of-type(3){grid-area:timer;align-self:start}
 body.simple .side{display:none!important}
 
 @media (min-width:900px){
-  main{grid-template-columns:250px minmax(0,1fr) 320px;grid-template-areas:"side head timer" "side capture timer" "side list timer";column-gap:32px;padding:0 36px 56px 0;max-width:none}
+  main{grid-template-columns:minmax(0,1fr) 320px;grid-template-areas:"head timer" "capture timer" "list timer";column-gap:32px;padding:0 36px 56px 36px;margin-left:250px;width:calc(100% - 250px);max-width:none}
   header.top{padding-top:28px}
-  .side{display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;border-right:1px solid var(--edge);padding:22px 14px;background:var(--soft)}
+  .side{display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;width:250px;overflow-y:auto;border-right:1px solid var(--edge);padding:22px 14px;background:var(--soft);z-index:5}
   .side nav{flex-direction:column;flex-wrap:nowrap}
   .side .foot{margin-top:auto}
   .side .foot .row{flex-direction:column;align-items:stretch}
-  body.simple main{padding:40px 20px}
+  body.simple main{padding:40px 20px;margin-left:0}
 }
 h1{font-family:Georgia,"Iowan Old Style","Palatino Linotype",serif;font-size:1.5rem;font-weight:600;letter-spacing:-.01em;margin:0 0 20px}
 h2{font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
