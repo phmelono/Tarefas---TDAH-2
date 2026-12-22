@@ -164,6 +164,8 @@ body[data-auth="in"] #login{display:none}
 .modes button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .simple-timer{font-size:.95rem;color:var(--muted);margin:6px 0 0;min-height:1em;text-align:center}
 body:not(.simple) #simpleTimer{display:none}
+.reload-top{font-size:1.15rem;padding:4px 10px;border-radius:999px;color:var(--text);background:var(--card);border:1px solid var(--edge)}
+body:not(.simple) .reload-top{display:none}
 
 /* Modo simples: só a lista, com as cores das áreas e o relógio de foco */
 body.simple header.top .row,body.simple #areas,body.simple #captura,body.simple #timerSec,body.simple #views{display:none!important}
@@ -280,7 +282,7 @@ input,textarea,select{font-size:16px!important}
   <footer class="foot"><div class="row foot-row"><button id="exportBtn">Exportar tarefas</button><button id="logout" hidden>Sair</button><button id="notifBtn">Ativar avisos</button><button id="reloadBtn">Atualizar página</button></div></footer>
 </aside>
   <header class="top app-part"><div class="titlebar"><h1>Organizador</h1>
-    <nav class="modes" id="modes" aria-label="Modo"><button data-mode="normal" aria-pressed="true">Normal</button><button data-mode="simple" aria-pressed="false">Simples</button></nav></div>
+    <nav class="modes" id="modes" aria-label="Modo"><button data-mode="normal" aria-pressed="true">Normal</button><button data-mode="simple" aria-pressed="false">Simples</button><button id="reloadTop" class="fbtn reload-top" aria-label="Atualizar página" title="Atualizar página">⟳</button></nav></div>
 
   <p id="simpleTimer" class="simple-timer"></p>
 </header>
@@ -596,13 +598,17 @@ function initAuth(){
 }
 
 const UI_KEY = 'organizador-tela';
+let scrollReady = false;
+window.addEventListener('scroll', () => { clearTimeout(window._scrollT); window._scrollT = setTimeout(saveUi, 150); }, {passive: true});
+window.addEventListener('beforeunload', saveUi);
 function loadUi(){ try { return JSON.parse(localStorage.getItem(UI_KEY)) || {}; } catch(e){ return {}; } }
 function saveUi(){
   try {
     localStorage.setItem(UI_KEY, JSON.stringify({
       mode: document.body.classList.contains('simple') ? 'simple' : 'normal',
       view, area, filtPrio, filtLabel, sortBy, showDone,
-      simpleArea, simpleFPrio, simpleFLabel, simpleAreaPref
+      simpleArea, simpleFPrio, simpleFLabel, simpleAreaPref,
+      scroll: scrollReady ? window.scrollY : (loadUi().scroll || 0)
     }));
   } catch(e){}
 }
@@ -1810,7 +1816,14 @@ $('tReset').addEventListener('click', () => {
 applyArea(area);
 showTimer();
 render();
+(function restoreScroll(){
+  const y = loadUi().scroll;
+  if (typeof y !== 'number') { scrollReady = true; return; }
+  [300, 800, 1500].forEach(ms => setTimeout(() => window.scrollTo(0, y), ms));
+  setTimeout(() => { scrollReady = true; }, 1600);
+})();
 $('reloadBtn').addEventListener('click', () => location.reload());
+$('reloadTop').addEventListener('click', () => location.reload());
 if (!('Notification' in window)) { $('notifBtn').hidden = true; }
 $('notifBtn').addEventListener('click', async () => {
   const r = await Notification.requestPermission();
