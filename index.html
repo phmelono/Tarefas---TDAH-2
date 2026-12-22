@@ -27,7 +27,35 @@ header.top{grid-area:head;margin-bottom:8px}
 section:first-of-type{grid-area:capture}
 section:nth-of-type(2){grid-area:list}
 section:nth-of-type(3){grid-area:timer;align-self:start}
-@media (max-width:860px){main{grid-template-columns:1fr;grid-template-areas:"head" "capture" "list" "timer"}}
+@media (max-width:899px){main{grid-template-columns:1fr;grid-template-areas:"side" "head" "capture" "list" "timer"}}
+
+/* Barra lateral (estilo Todoist) */
+.side{grid-area:side;background:var(--soft);padding:12px 14px;min-width:0}
+.side-h{font-size:.7rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:14px 8px 6px}
+.side nav{display:flex;flex-wrap:wrap;gap:4px;margin:0;border:none;padding:0}
+.side nav button{border:none;background:transparent;box-shadow:none;border-radius:6px;padding:6px 10px;font-size:.92rem;display:flex;align-items:center;gap:8px;text-align:left;color:var(--text)}
+.side nav button:hover{background:var(--card);opacity:1}
+.side nav button[aria-pressed="true"]{background:var(--card);color:var(--text);font-weight:600;border:none;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.side .areas button::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--dot);flex:none}
+.side .areas button[data-area="todas"]{--dot:#787774}
+.side .areas button[data-area="prof"]{--dot:#4a7fc1}
+.side .areas button[data-area="dp"]{--dot:#c2578a}
+.side .areas button[data-area="pessoal"]{--dot:#4f9a63}
+.cnt{margin-left:auto;font-size:.8rem;color:var(--muted);font-weight:400}
+.side .foot{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-start;padding:8px 0 0;margin-top:8px}
+.side .foot .row{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-start}
+.side .foot button{background:transparent;border:none;box-shadow:none;font-size:.85rem;opacity:.75;padding:5px 10px}
+body.simple .side{display:none!important}
+
+@media (min-width:900px){
+  main{grid-template-columns:250px minmax(0,1fr) 320px;grid-template-areas:"side head timer" "side capture timer" "side list timer";column-gap:32px;padding:0 36px 56px 0;max-width:none}
+  header.top{padding-top:28px}
+  .side{display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;border-right:1px solid var(--edge);padding:22px 14px;background:var(--soft)}
+  .side nav{flex-direction:column;flex-wrap:nowrap}
+  .side .foot{margin-top:auto}
+  .side .foot .row{flex-direction:column;align-items:stretch}
+  body.simple main{padding:40px 20px}
+}
 h1{font-family:Georgia,"Iowan Old Style","Palatino Linotype",serif;font-size:1.5rem;font-weight:600;letter-spacing:-.01em;margin:0 0 20px}
 h2{font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
 section{border-top:1px solid var(--edge);padding-top:16px;margin-bottom:36px;min-width:0}
@@ -180,16 +208,32 @@ input,textarea,select{font-size:16px!important}
 </section>
 <div id="avisos" class="avisos"></div>
 <main>
+<aside class="side" aria-label="Navegação">
+  <p class="side-h">Áreas</p>
+  <nav class="areas" id="areas" aria-label="Área">
+      <button data-area="todas" aria-pressed="true">Todas<span class="cnt" data-cnt="todas"></span></button>
+      <button data-area="prof" aria-pressed="false">Professor<span class="cnt" data-cnt="prof"></span></button>
+      <button data-area="dp" aria-pressed="false">Analista DP<span class="cnt" data-cnt="dp"></span></button>
+      <button data-area="pessoal" aria-pressed="false">Pessoal<span class="cnt" data-cnt="pessoal"></span></button>
+    </nav>
+  <p class="side-h">Visões</p>
+  <nav class="views" id="views" aria-label="Visualização">
+      <button data-view="prio" aria-pressed="true">Por prioridade</button>
+      <button data-view="dia" aria-pressed="false">Por dia</button>
+      <button data-view="hoje" aria-pressed="false">Hoje</button>
+      <button data-view="breve" aria-pressed="false">Em breve</button>
+      <button data-view="calendario" aria-pressed="false">Calendário</button>
+      <button data-view="painel" aria-pressed="false">Painel</button>
+      <button data-view="foco" aria-pressed="false">Foco</button>
+      <button data-view="tempo" aria-pressed="false">Tempo</button>
+    </nav>
+  <footer class="foot"><div class="row foot-row"><button id="exportBtn">Exportar tarefas</button><button id="logout" hidden>Sair</button><button id="notifBtn">Ativar avisos</button><button id="reloadBtn">Atualizar página</button></div></footer>
+</aside>
   <header class="top app-part"><div class="titlebar"><h1>Organizador</h1>
     <nav class="modes" id="modes" aria-label="Modo"><button data-mode="normal" aria-pressed="true">Normal</button><button data-mode="simple" aria-pressed="false">Simples</button></nav></div>
 
   <p id="simpleTimer" class="simple-timer"></p>
-  <nav class="areas" id="areas" aria-label="Área">
-    <button data-area="todas" aria-pressed="true">Todas</button>
-    <button data-area="prof" aria-pressed="false">Professor</button>
-    <button data-area="dp" aria-pressed="false">Analista DP</button>
-    <button data-area="pessoal" aria-pressed="false">Pessoal</button>
-  </nav></header>
+</header>
 
   <section class="app-part" id="captura">
     <h2>Despejar tarefas</h2>
@@ -230,16 +274,6 @@ input,textarea,select{font-size:16px!important}
   </section>
 
   <section class="app-part">
-    <nav class="views" id="views" aria-label="Visualização">
-      <button data-view="prio" aria-pressed="true">Por prioridade</button>
-      <button data-view="dia" aria-pressed="false">Por dia</button>
-      <button data-view="hoje" aria-pressed="false">Hoje</button>
-      <button data-view="breve" aria-pressed="false">Em breve</button>
-      <button data-view="calendario" aria-pressed="false">Calendário</button>
-      <button data-view="painel" aria-pressed="false">Painel</button>
-      <button data-view="foco" aria-pressed="false">Foco</button>
-      <button data-view="tempo" aria-pressed="false">Tempo</button>
-    </nav>
     <div id="list"></div>
   </section>
 
@@ -255,7 +289,6 @@ input,textarea,select{font-size:16px!important}
     </div>
   </section>
 </main>
-<footer class="foot"><div class="row foot-row"><button id="exportBtn">Exportar tarefas</button><button id="logout" hidden>Sair</button><button id="notifBtn">Ativar avisos</button><button id="reloadBtn">Atualizar página</button></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -574,7 +607,16 @@ function renderViews(){
   document.querySelectorAll('#views button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
 }
 
+function updateCounts(){
+  const now = new Date();
+  document.querySelectorAll('[data-cnt]').forEach(el => {
+    const a = el.dataset.cnt;
+    const n = tasks.filter(t => !t.done && t.tipo !== 'cabecalho' && !isHidden(t, now) && (a === 'todas' || (t.area || 'pessoal') === a)).length;
+    el.textContent = n || '';
+  });
+}
 function renderList(){
+  updateCounts();
   const list = $('list');
   list.innerHTML = '';
   if (document.body.classList.contains('simple')) { renderSimple(list); return; }
