@@ -108,8 +108,11 @@ body.simple #simpleTimer{text-align:center}
 .clock:hover,.clock.on{opacity:1}
 
 /* Modo simples: inclusão e edição */
-.sadd{display:flex;gap:8px;margin-bottom:14px}
-.sadd input{flex:1;min-width:0}
+.sadd{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.sadd input{width:100%;padding:14px 16px;font-size:16px;border-radius:10px}
+.sadd-actions{display:flex;gap:8px}
+.sadd-actions select{flex:1;min-width:0;padding:10px 12px;border-radius:10px}
+.sadd-actions button{flex:1;padding:10px 12px;border-radius:10px}
 .edit-input{flex:1;min-width:0;font:inherit;padding:4px 8px;border:1px solid var(--edge);border-radius:6px;background:var(--card);color:var(--text);text-align:center}
 
 .foot{display:flex;justify-content:center;padding:8px 0 28px}
@@ -653,7 +656,10 @@ function simpleAddRow(){
   };
   btn.addEventListener('click', add);
   inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); add(); } });
-  wrap.append(inp, sel, btn);
+  const actions = document.createElement('div');
+  actions.className = 'sadd-actions';
+  actions.append(sel, btn);
+  wrap.append(inp, actions);
   return wrap;
 }
 /* Edita o nome da tarefa no lugar, sem abrir outra tela */
