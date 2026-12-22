@@ -672,7 +672,7 @@ function renderList(){
 
   const now = new Date();
   const labelsUsed = [...new Set(tasks.flatMap(t => t.labels || []))];
-  list.appendChild(filterBar(labelsUsed));
+  list.appendChild(filterWrap('normal'));
   const base = tasks.filter(inArea)
     .filter(t => filtPrio === 'todas' || (t.prio || 'media') === filtPrio)
     .filter(t => filtLabel === 'todas' || (t.labels || []).includes(filtLabel));
@@ -696,19 +696,6 @@ function renderList(){
     list.appendChild(el);
   });
   if (done.length && showDone) done.forEach(t => list.appendChild(makeItem(t)));
-}
-
-function filterBar(labelsUsed){
-  const bar = document.createElement('div');
-  bar.className = 'filtros';
-  const labelMap = {todas: 'Todas as etiquetas'};
-  labelsUsed.forEach(l => { labelMap[l] = '@' + l; });
-  bar.append(
-    select({todas:'Todas as prioridades', alta:'P1 Alta', media:'P2 Média', baixa:'P3 Baixa', nenhuma:'P4 Sem prioridade'}, filtPrio, v => { filtPrio = v; render(); }),
-    select(labelMap, filtLabel, v => { filtLabel = v; render(); }),
-    select({prioridade:'Ordenar: prioridade', data:'Ordenar: data', nome:'Ordenar: nome'}, sortBy, v => { sortBy = v; render(); })
-  );
-  return bar;
 }
 
 function renderHoje(list){
@@ -966,23 +953,36 @@ function startEdit(t, titleEl){
   inp.select();
 }
 
-function simpleFiltersActive(){
-  return simpleArea !== 'todas' || simpleFPrio !== 'todas' || simpleFLabel !== 'todas' || sortBy !== 'prioridade';
+function filterActive(kind){
+  if (kind === 'simple') return simpleArea !== 'todas' || simpleFPrio !== 'todas' || simpleFLabel !== 'todas' || sortBy !== 'prioridade';
+  return filtPrio !== 'todas' || filtLabel !== 'todas' || sortBy !== 'prioridade';
 }
-function simpleFilterBar(){
+function setFilt(kind, key, v){
+  if (kind === 'simple') {
+    if (key === 'prio') simpleFPrio = v;
+    else if (key === 'label') simpleFLabel = v;
+    else { simpleArea = v; if (v !== 'todas' && v !== 'caixa') simpleAreaPref = v; }
+  } else {
+    if (key === 'prio') filtPrio = v; else filtLabel = v;
+  }
+  render();
+}
+function filterWrap(kind){
   const wrap = document.createElement('div');
   wrap.className = 'fwrap';
   const btn = document.createElement('button');
-  btn.className = 'fbtn' + (simpleFiltersActive() ? ' on' : '');
+  btn.className = 'fbtn' + (filterActive(kind) ? ' on' : '');
   btn.setAttribute('aria-label', 'Filtrar e organizar');
   btn.title = 'Filtrar e organizar';
   btn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
   btn.addEventListener('click', () => { simpleMenuOpen = !simpleMenuOpen; render(); });
   wrap.appendChild(btn);
-  if (simpleMenuOpen) wrap.appendChild(simpleMenu());
+  if (simpleMenuOpen) wrap.appendChild(filterMenu(kind));
   return wrap;
 }
-function simpleMenu(){
+function simpleFilterBar(){ return filterWrap('simple'); }
+function filterMenu(kind){
+  const simple = kind === 'simple';
   const back = document.createElement('div');
   back.className = 'pop-back';
   back.addEventListener('click', () => { simpleMenuOpen = false; render(); });
@@ -1007,26 +1007,33 @@ function simpleMenu(){
   const reset = document.createElement('button');
   reset.className = 'pop-reset';
   reset.textContent = 'Limpar tudo';
-  reset.addEventListener('click', () => { simpleArea = 'todas'; simpleFPrio = 'todas'; simpleFLabel = 'todas'; sortBy = 'prioridade'; render(); });
+  reset.addEventListener('click', () => {
+    if (simple) { simpleArea = 'todas'; simpleFPrio = 'todas'; simpleFLabel = 'todas'; }
+    else { filtPrio = 'todas'; filtLabel = 'todas'; }
+    sortBy = 'prioridade';
+    render();
+  });
 
-  pop.append(
-    head,
-    select({todas:'Todas as áreas', caixa:'Caixa de entrada', prof:'Professor', dp:'Analista DP', pessoal:'Pessoal'}, simpleArea, v => {
-      simpleArea = v;
-      if (v !== 'todas' && v !== 'caixa') simpleAreaPref = v;
-      render();
-    }),
-    select({todas:'Todas as prioridades', alta:'P1 Alta', media:'P2 Média', baixa:'P3 Baixa', nenhuma:'P4 Sem prioridade'}, simpleFPrio, v => { simpleFPrio = v; render(); }),
-    select(labelMap, simpleFLabel, v => { simpleFLabel = v; render(); }),
+  const cur = simple
+    ? {prio: simpleFPrio, label: simpleFLabel}
+    : {prio: filtPrio, label: filtLabel};
+  const items = [head];
+  if (simple) {
+    items.push(select({todas:'Todas as áreas', caixa:'Caixa de entrada', prof:'Professor', dp:'Analista DP', pessoal:'Pessoal'}, simpleArea, v => setFilt(kind, 'area', v)));
+  }
+  items.push(
+    select({todas:'Todas as prioridades', alta:'P1 Alta', media:'P2 Média', baixa:'P3 Baixa', nenhuma:'P4 Sem prioridade'}, cur.prio, v => setFilt(kind, 'prio', v)),
+    select(labelMap, cur.label, v => setFilt(kind, 'label', v)),
     select({prioridade:'Ordenar: prioridade', data:'Ordenar: data', nome:'Ordenar: nome'}, sortBy, v => { sortBy = v; render(); }),
     reset
   );
+  pop.append(...items);
   back.appendChild(pop);
   return back;
 }
 function renderSimple(list){
   list.appendChild(simpleAddRow());
-  list.appendChild(simpleFilterBar());
+  list.appendChild(filterWrap('simple'));
   const now = new Date();
   const base = tasks.filter(t =>
     (simpleArea === 'todas' || (simpleArea === 'caixa' ? t.caixa : (t.area || 'pessoal') === simpleArea)) &&
