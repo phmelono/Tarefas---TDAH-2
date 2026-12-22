@@ -882,6 +882,7 @@ function bindDrag(card, t){
   card.style.touchAction = 'none';
   card.style.cursor = 'grab';
   card.addEventListener('pointerdown', e => {
+    if (e.target.closest && e.target.closest('input')) return; // a caixinha não inicia arrasto
     dragState = {id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, ghost: null};
     try { card.setPointerCapture(e.pointerId); } catch(err){}
   });
@@ -986,7 +987,7 @@ function renderPainel(list){
     col.appendChild(h);
     tasks.filter(t => inArea(t) && !t.done && t.tipo !== 'cabecalho' && (painelBy !== 'prio' || !isHidden(t, now)) && match(t))
       .forEach(t => {
-        const card = document.createElement('label');
+        const card = document.createElement('div');
         card.className = 'card-k';
         if (area === 'todas' && AREA_COLOR[t.area]) card.style.boxShadow = 'inset 4px 0 0 ' + AREA_COLOR[t.area];
         const cb = document.createElement('input');
@@ -1362,7 +1363,7 @@ function subsView(t){
   const box = document.createElement('div');
   box.className = 'subs subs-view';
   t.subs.forEach(sub => {
-    const r = document.createElement('label');
+    const r = document.createElement('div');
     r.className = 'sub' + (sub.done ? ' done' : '');
     const cb = document.createElement('input');
     cb.type = 'checkbox';
