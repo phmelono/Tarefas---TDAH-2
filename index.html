@@ -642,7 +642,9 @@ function completeFocusBlock(){
 /* ---------- Tema por área ---------- */
 function applyArea(a){
   const dark = darkQuery.matches;
-  const c = AREA_THEME[a][dark ? 'dark' : 'light'];
+  // No modo simples, as cores ficam sempre as de "Todas"
+  const key = document.body.classList.contains('simple') ? 'todas' : a;
+  const c = AREA_THEME[key][dark ? 'dark' : 'light'];
   const s = document.documentElement.style;
   s.setProperty('--bg', c.bg);
   s.setProperty('--card', c.card);
@@ -1705,6 +1707,7 @@ if (!SR) {
 /* Modo normal / simples */
 function applyMode(mode){
   document.body.classList.toggle('simple', mode === 'simple');
+  applyArea(area);
   document.querySelectorAll('#modes button[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
   try { localStorage.setItem('organizador-mode', mode); } catch(e){}
   render();
