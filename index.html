@@ -884,7 +884,8 @@ function bindDrag(card, t){
     const col = document.elementFromPoint(e.clientX, e.clientY)?.closest('.col[data-key]');
     if (col) {
       if (painelBy === 'prio') { if (col.dataset.key !== (t.prio || 'media')) t.prio = col.dataset.key; }
-      else applyDropDate(t, col.dataset.key);
+      else if (painelBy === 'data') applyDropDate(t, col.dataset.key);
+      else applyDropDay(t, col.dataset.key);
     }
     render();
   };
@@ -894,7 +895,14 @@ function bindDrag(card, t){
     if (dragJustEnded) { e.preventDefault(); dragJustEnded = false; }
   });
 }
-/* Painel: colunas por prioridade ou por data */
+/* Painel: colunas por prioridade, por data ou por dia da semana */
+const PAINEL_DAY = [['hoje','Hoje'], ['amanha','Amanhã'], ['semana','Esta semana'], ['fds','Fim de semana'], ['data','Data específica']];
+function painelDayKey(t){ return t.rec === 'data' ? 'data' : (t.day || 'semana'); }
+function applyDropDay(t, key){
+  if (key === 'data') return;
+  if (t.rec === 'data') t.rec = 'nenhuma';
+  t.day = key;
+}
 const PAINEL_DATA = [['atrasada','Atrasadas'], ['hoje','Hoje'], ['amanha','Amanhã'], ['semana','Próximos 7 dias'], ['depois','Depois'], ['sem','Sem data']];
 function painelDateKey(t, now){
   const due = dueDateOf(t, now);
@@ -917,7 +925,7 @@ function renderPainel(list){
   const now = new Date();
   const seg = document.createElement('div');
   seg.className = 'seg';
-  [['prio','Por prioridade'], ['data','Por data']].forEach(([k, l]) => {
+  [['prio','Por prioridade'], ['data','Por data'], ['dia','Por dia']].forEach(([k, l]) => {
     const bt = document.createElement('button');
     bt.textContent = l;
     bt.setAttribute('aria-pressed', String(painelBy === k));
@@ -928,6 +936,8 @@ function renderPainel(list){
 
   const cols = painelBy === 'data'
     ? PAINEL_DATA.map(([k, l]) => [k, l, t => painelDateKey(t, now) === k])
+    : painelBy === 'dia'
+    ? PAINEL_DAY.map(([k, l]) => [k, l, t => painelDayKey(t) === k])
     : [['alta','P1 Alta'], ['media','P2 Média'], ['baixa','P3 Baixa'], ['nenhuma','P4 Sem prioridade']]
         .map(([k, l]) => [k, l, t => (t.prio || 'media') === k]);
 
@@ -941,7 +951,7 @@ function renderPainel(list){
     h.className = 'col-h';
     h.textContent = label;
     col.appendChild(h);
-    tasks.filter(t => inArea(t) && !t.done && t.tipo !== 'cabecalho' && (painelBy === 'data' || !isHidden(t, now)) && match(t))
+    tasks.filter(t => inArea(t) && !t.done && t.tipo !== 'cabecalho' && (painelBy !== 'prio' || !isHidden(t, now)) && match(t))
       .forEach(t => {
         const card = document.createElement('label');
         card.className = 'card-k';
@@ -960,7 +970,8 @@ function renderPainel(list){
     board.appendChild(col);
   });
   list.appendChild(board);
-  list.appendChild(emptyMsg(painelBy === 'data' ? 'Arraste para Hoje, Amanhã ou Sem data para mudar o dia.' : 'Marque a caixinha para concluir. Arraste para mudar a prioridade.'));
+  const dica = {data: 'Arraste para Hoje, Amanhã ou Sem data para mudar o dia.', dia: 'Arraste para mudar o dia da tarefa.', prio: 'Marque a caixinha para concluir. Arraste para mudar a prioridade.'};
+  list.appendChild(emptyMsg(dica[painelBy]));
 }
 
 function renderFocus(list){
@@ -1871,7 +1882,7 @@ $('tReset').addEventListener('click', () => {
   if (AREAS.includes(u.area)) area = u.area;
   if (['prioridade','data','nome'].includes(u.sortBy)) sortBy = u.sortBy;
   if (typeof u.showDone === 'boolean') showDone = u.showDone;
-  if (['prio','data'].includes(u.painelBy)) painelBy = u.painelBy;
+  if (['prio','data','dia'].includes(u.painelBy)) painelBy = u.painelBy;
   if (typeof u.filtPrio === 'string') filtPrio = u.filtPrio;
   if (typeof u.filtLabel === 'string') filtLabel = u.filtLabel;
   if (AREAS.includes(u.simpleArea)) simpleArea = u.simpleArea;
