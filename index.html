@@ -8,12 +8,12 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Organizador">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#e0b84a">
+<meta name="theme-color" content="#f6f5f1">
 <meta name="claude:search" content="Organizador de tarefas em português para pessoas com TDAH. Captura tarefas por voz ou texto, separa por área (Professor, Analista DP, Pessoal), repete tarefas, sincroniza entre aparelhos e tem temporizador Pomodoro.">
 <style>
 :root{
-  --bg:#fdf8e4; --card:#fffdf3; --accent:#e0b84a; --edge:#e8dba8; --soft:#f4edc9;
-  --text:#2e3430; --muted:#858b87; --on-accent:#2b2612;
+  --bg:#f6f5f1; --card:#fffffe; --accent:#787774; --edge:#e3e2de; --soft:#efeeea;
+  --text:#37352f; --muted:#9b9a97; --on-accent:#ffffff;
   color-scheme:light;
   box-sizing:border-box;
 }
@@ -28,13 +28,14 @@ section:first-of-type{grid-area:capture}
 section:nth-of-type(2){grid-area:list}
 section:nth-of-type(3){grid-area:timer;align-self:start}
 @media (max-width:860px){main{grid-template-columns:1fr;grid-template-areas:"head" "capture" "list" "timer"}}
-h1{font-size:1.2rem;font-weight:600;letter-spacing:-.01em;margin:0 0 20px}
+h1{font-family:Georgia,"Iowan Old Style","Palatino Linotype",serif;font-size:1.5rem;font-weight:600;letter-spacing:-.01em;margin:0 0 20px}
 h2{font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
 section{border-top:1px solid var(--edge);padding-top:16px;margin-bottom:36px;min-width:0}
 .muted{color:var(--muted);font-size:.85rem}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 
 textarea,input,select,button{font:inherit;color:var(--text)}
+button{box-shadow:0 1px 0 rgba(0,0,0,.04)}
 textarea{width:100%;min-height:76px;resize:vertical;background:var(--card);border:1px solid var(--edge);border-radius:8px;padding:10px 12px}
 input:not([type=checkbox]),select{background:var(--card);border:1px solid var(--edge);border-radius:7px;padding:5px 9px;font-size:.88rem}
 textarea:focus,input:focus,select:focus{outline:none;border-color:var(--accent)}
@@ -60,7 +61,7 @@ button.primary,button.mic.on{background:var(--accent);border-color:var(--accent)
 .dot{width:8px;height:8px;border-radius:50%;margin-top:9px;flex:none}
 .p-alta{background:#d9735f}.p-media{background:#e0b84a}.p-baixa{background:#8fb48f}
 .body{flex:1;min-width:0}
-.title{font-size:1.06rem;line-height:1.4;word-break:break-word}
+.title{font-family:Georgia,"Iowan Old Style","Palatino Linotype",serif;font-size:1.06rem;line-height:1.5;word-break:break-word}
 .tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:3px}
 .tag{font-size:.75rem;color:var(--muted)}
 .tag.late{color:#c0503a;font-weight:600}
@@ -101,7 +102,7 @@ body.simple .titlebar{flex-direction:column;align-items:center;justify-content:c
 body.simple .titlebar h1{text-align:center}
 body.simple section:nth-of-type(2){grid-area:list}
 body.simple #simpleTimer{text-align:center}
-.srow{display:flex;align-items:center;gap:12px;padding:14px 12px;margin-bottom:6px;border-left:5px solid var(--area);border-bottom:1px solid var(--soft);border-radius:6px;background:var(--card)}
+.srow{display:flex;align-items:center;gap:12px;padding:14px 12px;margin-bottom:6px;border-left:4px solid var(--area);border-bottom:1px solid var(--soft);border-radius:4px;background:var(--card)}
 .srow .title{flex:1;min-width:0;text-align:center}
 .srow.done .title{opacity:.4;text-decoration:line-through}
 .clock{border:none;background:transparent;font-size:1.2rem;padding:4px 8px;opacity:.6;flex:none}
@@ -271,10 +272,10 @@ const WEEKDAYS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 
 /* Cores por área: claro e escuro */
 const AREA_THEME = {
-  todas:   {light:{bg:'#fdf8e4', card:'#fffdf3', accent:'#e0b84a', edge:'#e8dba8', soft:'#f4edc9'}, dark:{bg:'#1f1c12', card:'#2a261a', accent:'#e8c766', edge:'#5a5235', soft:'#433e28'}},
-  prof:    {light:{bg:'#eef5fc', card:'#f8fbfe', accent:'#7fa9d9', edge:'#c3d6ea', soft:'#dde9f5'}, dark:{bg:'#161c24', card:'#1f2730', accent:'#8fb8e6', edge:'#3c4b5c', soft:'#2d3947'}},
-  dp:      {light:{bg:'#fcf1f6', card:'#fdf8fb', accent:'#e09ab9', edge:'#e6c6d6', soft:'#f2dfe8'}, dark:{bg:'#24161d', card:'#2e1f27', accent:'#e9a7c4', edge:'#5a3d4b', soft:'#432e39'}},
-  pessoal: {light:{bg:'#eff7ef', card:'#f8fcf8', accent:'#7fb58f', edge:'#c4dcc8', soft:'#dcebdd'}, dark:{bg:'#18221b', card:'#202c23', accent:'#9cc9a8', edge:'#3e5443', soft:'#2f4134'}}
+  todas:   {light:{bg:'#f6f5f1', card:'#fffffe', accent:'#787774', edge:'#e3e2de', soft:'#efeeea'}, dark:{bg:'#191919', card:'#202020', accent:'#b4b3ae', edge:'#3a3a38', soft:'#2a2a28'}},
+  prof:    {light:{bg:'#f6f5f1', card:'#fffffe', accent:'#4a7fc1', edge:'#e3e2de', soft:'#efeeea'}, dark:{bg:'#191919', card:'#202020', accent:'#7aa8e0', edge:'#3a3a38', soft:'#2a2a28'}},
+  dp:      {light:{bg:'#f6f5f1', card:'#fffffe', accent:'#c2578a', edge:'#e3e2de', soft:'#efeeea'}, dark:{bg:'#191919', card:'#202020', accent:'#e586b0', edge:'#3a3a38', soft:'#2a2a28'}},
+  pessoal: {light:{bg:'#f6f5f1', card:'#fffffe', accent:'#4f9a63', edge:'#e3e2de', soft:'#efeeea'}, dark:{bg:'#191919', card:'#202020', accent:'#7cc28e', edge:'#3a3a38', soft:'#2a2a28'}}
 };
 const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -534,9 +535,9 @@ function applyArea(a){
   s.setProperty('--accent', c.accent);
   s.setProperty('--edge', c.edge);
   s.setProperty('--soft', c.soft);
-  s.setProperty('--text', dark ? '#f1efe9' : '#2e3430');
-  s.setProperty('--muted', dark ? '#a3a097' : '#858b87');
-  s.setProperty('--on-accent', dark ? '#1f2d25' : '#2b2612');
+  s.setProperty('--text', dark ? '#e6e6e4' : '#37352f');
+  s.setProperty('--muted', dark ? '#9b9a97' : '#9b9a97');
+  s.setProperty('--on-accent', dark ? '#191919' : '#ffffff');
   s.setProperty('color-scheme', dark ? 'dark' : 'light');
 }
 darkQuery.addEventListener('change', () => applyArea(area));
@@ -824,7 +825,7 @@ function doneToggle(list, count){
 }
 
 /* ---------- Lista simples ---------- */
-const AREA_COLOR = {prof:'#7fa9d9', dp:'#e09ab9', pessoal:'#7fb58f'};
+const AREA_COLOR = {prof:'#4a7fc1', dp:'#c2578a', pessoal:'#4f9a63'};
 function simpleAddRow(){
   const wrap = document.createElement('div');
   wrap.className = 'sadd';
