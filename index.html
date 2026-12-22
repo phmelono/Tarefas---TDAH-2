@@ -167,6 +167,16 @@ body[data-auth="in"] #login{display:none}
 body:not(.simple) #simpleTimer{display:none}
 .reload-top{font-size:1.15rem;padding:4px 10px;border-radius:999px;color:var(--text);background:var(--card);border:1px solid var(--edge)}
 body:not(.simple) .reload-top{display:none}
+.tog{font-size:1rem;padding:4px 10px;border-radius:999px;background:var(--card);border:1px solid var(--edge);color:var(--text)}
+.tog[aria-pressed="true"]{background:var(--soft)}
+body.simple .tog,body:not(.simple) .side-toggle-off{display:none}
+@media (max-width:899px){.tog{display:none}}
+body.no-side .side{display:none!important}
+body.no-timer #timerSec{display:none!important}
+@media (min-width:900px){
+  body.no-side main{margin-left:0;width:100%}
+  body.no-timer main{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "capture" "list"}
+}
 
 /* Modo simples: só a lista, com as cores das áreas e o relógio de foco */
 body.simple header.top .row,body.simple #areas,body.simple #captura,body.simple #timerSec,body.simple #views{display:none!important}
@@ -283,7 +293,7 @@ input,textarea,select{font-size:16px!important}
   <footer class="foot"><div class="row foot-row"><button id="exportBtn">Exportar tarefas</button><button id="logout" hidden>Sair</button><button id="notifBtn">Ativar avisos</button><button id="reloadBtn">Atualizar página</button></div></footer>
 </aside>
   <header class="top app-part"><div class="titlebar"><h1>Organizador</h1>
-    <nav class="modes" id="modes" aria-label="Modo"><button data-mode="normal" aria-pressed="true">Normal</button><button data-mode="simple" aria-pressed="false">Simples</button><button id="reloadTop" class="fbtn reload-top" aria-label="Atualizar página" title="Atualizar página">⟳</button></nav></div>
+    <nav class="modes" id="modes" aria-label="Modo"><button data-mode="normal" aria-pressed="true">Normal</button><button data-mode="simple" aria-pressed="false">Simples</button><button id="togSide" class="fbtn tog" aria-label="Mostrar ou esconder a barra lateral" title="Mostrar ou esconder a barra lateral">☰</button><button id="togTimer" class="fbtn tog" aria-label="Mostrar ou esconder o temporizador" title="Mostrar ou esconder o temporizador">⏱</button><button id="reloadTop" class="fbtn reload-top" aria-label="Atualizar página" title="Atualizar página">⟳</button></nav></div>
 
   <p id="simpleTimer" class="simple-timer"></p>
 </header>
@@ -609,7 +619,9 @@ function saveUi(){
       mode: document.body.classList.contains('simple') ? 'simple' : 'normal',
       view, area, filtPrio, filtLabel, sortBy, showDone,
       simpleArea, simpleFPrio, simpleFLabel, simpleAreaPref,
-      scroll: scrollReady ? window.scrollY : (loadUi().scroll || 0)
+      scroll: scrollReady ? window.scrollY : (loadUi().scroll || 0),
+      noSide: document.body.classList.contains('no-side'),
+      noTimer: document.body.classList.contains('no-timer')
     }));
   } catch(e){}
 }
@@ -1808,6 +1820,8 @@ $('tReset').addEventListener('click', () => {
 (function restoreUi(){
   const u = loadUi();
   document.body.classList.toggle('simple', (u.mode || 'simple') === 'simple');
+  document.body.classList.toggle('no-side', !!u.noSide);
+  document.body.classList.toggle('no-timer', !!u.noTimer);
   const VIEWS = ['prio','dia','hoje','breve','calendario','painel','foco','tempo'];
   const AREAS = ['caixa','todas','prof','dp','pessoal'];
   if (VIEWS.includes(u.view)) view = u.view;
@@ -1832,6 +1846,12 @@ render();
 })();
 $('reloadBtn').addEventListener('click', () => location.reload());
 $('reloadTop').addEventListener('click', () => location.reload());
+function syncToggles(){
+  $('togSide').setAttribute('aria-pressed', String(document.body.classList.contains('no-side')));
+  $('togTimer').setAttribute('aria-pressed', String(document.body.classList.contains('no-timer')));
+}
+$('togSide').addEventListener('click', () => { document.body.classList.toggle('no-side'); syncToggles(); saveUi(); });
+$('togTimer').addEventListener('click', () => { document.body.classList.toggle('no-timer'); syncToggles(); saveUi(); });
 if (!('Notification' in window)) { $('notifBtn').hidden = true; }
 $('notifBtn').addEventListener('click', async () => {
   const r = await Notification.requestPermission();
