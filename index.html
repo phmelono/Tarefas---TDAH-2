@@ -104,7 +104,13 @@ button.primary,button.mic.on{background:var(--accent);border-color:var(--accent)
 .views button[aria-pressed="true"]{color:var(--text);border-bottom:2px solid var(--accent)}
 
 /* Lista de tarefas */
-.task{display:flex;align-items:flex-start;gap:12px;padding:14px 8px;margin:0 -8px;border-bottom:1px solid var(--soft);border-radius:8px}
+.task{display:flex;align-items:center;gap:12px;padding:12px 8px;margin:0 -8px;border-bottom:1px solid var(--soft);border-radius:8px}
+.task .check{margin:0}
+.meta{display:flex;gap:12px;align-items:center;flex:none;max-width:45%;font-size:.8rem;color:var(--muted);white-space:nowrap;overflow:hidden}
+.mt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mt-area{max-width:110px}
+.meta .late{color:#d9534f;font-weight:600}
+@media (max-width:520px){.mt-area,.meta .mt:not(.late){display:none}}
 .task:hover{background:var(--card)}
 .task.done .title{opacity:.4;text-decoration:line-through}
 .check{margin:7px 0 0;width:16px;height:16px;accent-color:var(--accent);flex:none}
@@ -1139,6 +1145,15 @@ function subsBlock(t){
 }
 
 /* ---------- Tarefa ---------- */
+const PRIO_HEX = {alta:'#d9735f', media:'#e0b84a', baixa:'#8fb48f', nenhuma:'#9b9a97'};
+const MES_CURTO = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+function dueText(d, now){
+  const today = todayStart(now);
+  const diff = Math.round((d - today) / 86400000);
+  if (diff === 0) return 'Hoje';
+  if (diff === 1) return 'Amanhã';
+  return d.getDate() + ' ' + MES_CURTO[d.getMonth()];
+}
 function makeItem(t){
   if (t.tipo === 'cabecalho') return headerItem(t);
   const now = new Date();
@@ -1150,10 +1165,8 @@ function makeItem(t){
   cb.className = 'check';
   cb.checked = !!t.done;
   cb.setAttribute('aria-label', 'Concluída');
+  cb.style.accentColor = PRIO_HEX[t.prio || 'media'];
   cb.addEventListener('change', () => { setDone(t, cb.checked); render(); });
-
-  const dot = document.createElement('span');
-  dot.className = 'dot p-' + t.prio;
 
   const body = document.createElement('div');
   body.className = 'body';
@@ -1163,25 +1176,25 @@ function makeItem(t){
   title.textContent = t.text;
   body.appendChild(title);
 
-  const tags = [];
-  if (isOverdue(t, now)) tags.push(['Atrasada', 'late']);
-  if (focusId === t.id) tags.push(['⏱ em foco', '']);
-  if (t.pomodoros) tags.push(['🍅 ' + t.pomodoros, '']);
-  if (t.rec && t.rec !== 'nenhuma' && !t.done) tags.push(['↻ ' + (t.rec === 'cada' ? 'a cada ' + (t.intervalo || 1) + ' dias' : REC_LABEL[t.rec]), '']);
-  if (t.hora) tags.push(['🕒 ' + t.hora, '']);
-  (t.labels || []).forEach(l => tags.push(['@' + l, '']));
-  if ((t.subs || []).length) tags.push(['✔ ' + t.subs.filter(x => x.done).length + '/' + t.subs.length, '']);
-  if (t.lembrete) tags.push(['🔔 ' + t.lembrete.replace('T', ' '), '']);
-  if (tags.length) {
-    const row = document.createElement('div');
-    row.className = 'tags';
-    tags.forEach(([txt, cls]) => {
-      const s = document.createElement('span');
-      s.className = 'tag ' + cls;
-      s.textContent = txt;
-      row.appendChild(s);
-    });
-    body.appendChild(row);
+  const meta = document.createElement('div');
+  meta.className = 'meta';
+  const addM = (txt, cls) => {
+    const sp = document.createElement('span');
+    sp.className = 'mt' + (cls ? ' ' + cls : '');
+    sp.textContent = txt;
+    meta.appendChild(sp);
+  };
+  if (focusId === t.id) addM('⏱ em foco');
+  if (t.area) addM(AREA_LABEL[t.area] || '', 'mt-area');
+  (t.labels || []).forEach(l => addM('@' + l));
+  if (t.hora) addM('🕒 ' + t.hora);
+  if (t.rec && t.rec !== 'nenhuma' && t.rec !== 'data' && !t.done) addM('↻ ' + (t.rec === 'cada' ? 'a cada ' + (t.intervalo || 1) + ' dias' : REC_LABEL[t.rec]));
+  if ((t.subs || []).length) addM('✔ ' + t.subs.filter(x => x.done).length + '/' + t.subs.length);
+  if (t.lembrete) addM('🔔 ' + t.lembrete.replace('T', ' '));
+  if (t.pomodoros) addM('🍅 ' + t.pomodoros);
+  if (!t.done) {
+    const due = dueDateOf(t, now);
+    if (due) addM(dueText(due, now), isOverdue(t, now) ? 'late' : '');
   }
 
   /* Opções: só aparecem ao abrir a engrenagem */
@@ -1295,7 +1308,7 @@ function makeItem(t){
     render();
   });
 
-  li.append(cb, dot, body, gear, del);
+  li.append(cb, body, meta, gear, del);
   return li;
 }
 
