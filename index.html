@@ -43,8 +43,8 @@ button:hover{opacity:.8}
 button.primary,button.mic.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 
 /* Áreas (navegação principal) */
-.areas{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 28px}
-.areas button{border-radius:999px;padding:8px 16px}
+.areas{display:flex;flex-wrap:nowrap;gap:6px;margin:0 0 24px;overflow-x:auto}
+.areas button{border-radius:999px;padding:5px 12px;font-size:.8rem;white-space:nowrap;flex:none}
 .areas button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 
 /* Visualizações */
@@ -115,7 +115,8 @@ body.simple #simpleTimer{text-align:center}
 .sadd-actions button{flex:1;padding:10px 12px;border-radius:10px}
 .edit-input{flex:1;min-width:0;font:inherit;padding:4px 8px;border:1px solid var(--edge);border-radius:6px;background:var(--card);color:var(--text);text-align:center}
 
-.foot{display:flex;justify-content:center;padding:8px 0 28px}
+.foot{display:flex;justify-content:center;padding:8px 20px 28px}
+.foot-row{justify-content:center}
 .foot button{font-size:.8rem;opacity:.7}
 .foot button:hover{opacity:1}
 
@@ -160,11 +161,7 @@ input,textarea,select{font-size:16px!important}
     <button data-area="prof" aria-pressed="false">Professor</button>
     <button data-area="dp" aria-pressed="false">Analista DP</button>
     <button data-area="pessoal" aria-pressed="false">Pessoal</button>
-  </nav>  <div class="row" style="margin-top:10px">
-      <button id="exportBtn">Exportar tarefas</button>
-      <button id="logout" hidden>Sair</button>
-    </div>
-  </header>
+  </nav></header>
 
   <section class="app-part" id="captura">
     <h2>Despejar tarefas</h2>
@@ -225,7 +222,7 @@ input,textarea,select{font-size:16px!important}
     </div>
   </section>
 </main>
-<footer class="foot"><button id="reloadBtn">Atualizar página</button></footer>
+<footer class="foot"><div class="row foot-row"><button id="exportBtn">Exportar tarefas</button><button id="logout" hidden>Sair</button><button id="reloadBtn">Atualizar página</button></div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
