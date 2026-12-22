@@ -29,6 +29,16 @@ section:nth-of-type(2){grid-area:list}
 section:nth-of-type(3){grid-area:timer;align-self:start}
 @media (max-width:899px){main{grid-template-columns:1fr;grid-template-areas:"side" "head" "capture" "list" "timer"}}
 
+/* Modo simples: só o ícone de filtro; as opções abrem num pop-up */
+.fwrap{display:flex;justify-content:flex-end;margin:0 0 10px}
+.fbtn{padding:8px 10px;border-radius:10px;line-height:0;color:var(--muted)}
+.fbtn.on{color:var(--accent)}
+.pop-back{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:30}
+.pop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,340px);background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;z-index:31;box-shadow:0 12px 32px rgba(0,0,0,.18)}
+.pop-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.pop select{width:100%}
+.pop-reset{align-self:flex-start;font-size:.85rem;color:var(--muted)}
+
 /* Barra lateral (estilo Todoist) */
 .side{grid-area:side;background:var(--soft);padding:12px 14px;min-width:0}
 .side-h{font-size:.7rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:14px 8px 6px}
@@ -328,6 +338,7 @@ let sortBy = 'prioridade';
 let simpleArea = 'todas';
 let simpleFPrio = 'todas';
 let simpleFLabel = 'todas';
+let simpleMenuOpen = false;
 let newDiasSel = [];
 const openTasks = new Set();
 
@@ -944,12 +955,51 @@ function startEdit(t, titleEl){
   inp.select();
 }
 
+function simpleFiltersActive(){
+  return simpleArea !== 'todas' || simpleFPrio !== 'todas' || simpleFLabel !== 'todas' || sortBy !== 'prioridade';
+}
 function simpleFilterBar(){
-  const bar = document.createElement('div');
-  bar.className = 'filtros';
+  const wrap = document.createElement('div');
+  wrap.className = 'fwrap';
+  const btn = document.createElement('button');
+  btn.className = 'fbtn' + (simpleFiltersActive() ? ' on' : '');
+  btn.setAttribute('aria-label', 'Filtrar e organizar');
+  btn.title = 'Filtrar e organizar';
+  btn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+  btn.addEventListener('click', () => { simpleMenuOpen = !simpleMenuOpen; render(); });
+  wrap.appendChild(btn);
+  if (simpleMenuOpen) wrap.appendChild(simpleMenu());
+  return wrap;
+}
+function simpleMenu(){
+  const back = document.createElement('div');
+  back.className = 'pop-back';
+  back.addEventListener('click', () => { simpleMenuOpen = false; render(); });
+  const pop = document.createElement('div');
+  pop.className = 'pop';
+  pop.setAttribute('role', 'dialog');
+  pop.setAttribute('aria-label', 'Filtrar e organizar');
+  pop.addEventListener('click', e => e.stopPropagation());
+
+  const head = document.createElement('div');
+  head.className = 'pop-h';
+  const title = document.createElement('strong');
+  title.textContent = 'Filtrar e organizar';
+  const close = document.createElement('button');
+  close.textContent = '✕';
+  close.setAttribute('aria-label', 'Fechar');
+  close.addEventListener('click', () => { simpleMenuOpen = false; render(); });
+  head.append(title, close);
+
   const labelMap = {todas: 'Todas as etiquetas'};
   [...new Set(tasks.flatMap(t => t.labels || []))].forEach(l => { labelMap[l] = '@' + l; });
-  bar.append(
+  const reset = document.createElement('button');
+  reset.className = 'pop-reset';
+  reset.textContent = 'Limpar tudo';
+  reset.addEventListener('click', () => { simpleArea = 'todas'; simpleFPrio = 'todas'; simpleFLabel = 'todas'; sortBy = 'prioridade'; render(); });
+
+  pop.append(
+    head,
     select({todas:'Todas as áreas', caixa:'Caixa de entrada', prof:'Professor', dp:'Analista DP', pessoal:'Pessoal'}, simpleArea, v => {
       simpleArea = v;
       if (v !== 'todas' && v !== 'caixa') simpleAreaPref = v;
@@ -957,9 +1007,11 @@ function simpleFilterBar(){
     }),
     select({todas:'Todas as prioridades', alta:'P1 Alta', media:'P2 Média', baixa:'P3 Baixa', nenhuma:'P4 Sem prioridade'}, simpleFPrio, v => { simpleFPrio = v; render(); }),
     select(labelMap, simpleFLabel, v => { simpleFLabel = v; render(); }),
-    select({prioridade:'Ordenar: prioridade', data:'Ordenar: data', nome:'Ordenar: nome'}, sortBy, v => { sortBy = v; render(); })
+    select({prioridade:'Ordenar: prioridade', data:'Ordenar: data', nome:'Ordenar: nome'}, sortBy, v => { sortBy = v; render(); }),
+    reset
   );
-  return bar;
+  back.appendChild(pop);
+  return back;
 }
 function renderSimple(list){
   list.appendChild(simpleAddRow());
