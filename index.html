@@ -104,7 +104,7 @@ button.primary,button.mic.on{background:var(--accent);border-color:var(--accent)
 .views button[aria-pressed="true"]{color:var(--text);border-bottom:2px solid var(--accent)}
 
 /* Lista de tarefas */
-.task{display:flex;align-items:center;gap:12px;padding:12px 8px;margin:0 -8px;border-bottom:1px solid var(--soft);border-radius:8px}
+.task{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 8px;margin:0 -8px;border-bottom:1px solid var(--soft);border-radius:8px}
 .task .check{margin:0}
 .meta{display:flex;gap:12px;align-items:center;flex:none;max-width:45%;font-size:.8rem;color:var(--muted);white-space:nowrap;overflow:hidden}
 .mt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -133,8 +133,16 @@ button.primary,button.mic.on{background:var(--accent);border-color:var(--accent)
 .gear[aria-expanded="true"]{opacity:1;color:var(--accent)}
 .gear:hover,.del:hover{opacity:1}
 .del{opacity:.35;font-size:1rem}
-.opts{display:none;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
-.opts.open{display:flex}
+.opts{display:none;margin-top:12px;padding:14px;background:var(--soft);border-radius:12px;gap:10px 12px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));align-items:center}
+.opts.open{display:grid}
+.task > .opts{order:9;flex:0 0 calc(100% - 28px);margin:6px 0 4px 28px}
+.opts select,.opts input:not([type=checkbox]){width:100%;min-width:0;background:var(--card);border-radius:8px;padding:7px 10px}
+.opts .lbl-input,.opts .desc,.opts .subs,.opts .picker{grid-column:1/-1}
+.opts .desc{width:100%;min-height:70px;background:var(--card);border-radius:8px;padding:10px 12px;margin:0}
+.opts .sub-input{background:var(--card);border-radius:8px;padding:7px 10px}
+.opts button{background:var(--card);border-radius:8px;justify-self:start;padding:6px 12px}
+.opts .sub{background:var(--card);border-radius:8px;padding:6px 10px}
+.opts .picker label{background:var(--card)}
 .opts select,.opts input:not([type=checkbox]){font-size:.92rem;padding:5px 9px;border-radius:7px}
 .opts button{font-size:.85rem}
 .picker{display:inline-flex;gap:4px;flex-wrap:wrap}
@@ -1323,7 +1331,7 @@ function makeItem(t){
   desc.addEventListener('change', () => { t.desc = desc.value; render(); });
 
   opts.append(labelInput, inter, lem, desc, subsBlock(t));
-  body.appendChild(opts);
+  li.appendChild(opts);
 
   const gear = document.createElement('button');
   gear.className = 'gear';
