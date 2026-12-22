@@ -223,6 +223,9 @@ input,textarea,select{font-size:16px!important}
 .col-h{font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
 .card-k{border:1px solid var(--edge);border-radius:8px;padding:8px;margin-bottom:6px;font-size:.9rem;cursor:pointer;background:var(--bg);display:flex;gap:8px;align-items:flex-start}
 .card-k:hover{border-color:var(--accent)}
+.card-k.ghost{position:fixed;pointer-events:none;z-index:60;margin:0;box-shadow:0 10px 24px rgba(0,0,0,.18);opacity:.95;background:var(--card)}
+.card-k.dragging{opacity:.35}
+.col.drop{outline:2px dashed var(--accent);outline-offset:-4px}
 .hint{font-size:.8rem;color:var(--muted);margin-top:10px}
 
 /* Temporizador */
@@ -810,6 +813,55 @@ function renderCalendario(list){
   list.appendChild(grid);
 }
 
+/* Arrastar tarefa entre colunas do Painel para mudar a prioridade (mouse e toque) */
+let dragState = null;
+let dragJustEnded = false;
+function bindDrag(card, t){
+  card.style.touchAction = 'none';
+  card.style.cursor = 'grab';
+  card.addEventListener('pointerdown', e => {
+    dragState = {id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, ghost: null};
+    try { card.setPointerCapture(e.pointerId); } catch(err){}
+  });
+  card.addEventListener('pointermove', e => {
+    const d = dragState;
+    if (!d || d.id !== e.pointerId) return;
+    if (!d.moved) {
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6) return;
+      d.moved = true;
+      const g = card.cloneNode(true);
+      g.className = 'card-k ghost';
+      g.style.width = card.offsetWidth + 'px';
+      document.body.appendChild(g);
+      d.ghost = g;
+      card.classList.add('dragging');
+    }
+    d.ghost.style.left = (e.clientX - 20) + 'px';
+    d.ghost.style.top = (e.clientY - 16) + 'px';
+    document.querySelectorAll('.col.drop').forEach(c => c.classList.remove('drop'));
+    const col = document.elementFromPoint(e.clientX, e.clientY)?.closest('.col[data-prio]');
+    if (col) col.classList.add('drop');
+  });
+  const end = e => {
+    const d = dragState;
+    if (!d || d.id !== e.pointerId) return;
+    dragState = null;
+    if (d.ghost) d.ghost.remove();
+    card.classList.remove('dragging');
+    document.querySelectorAll('.col.drop').forEach(c => c.classList.remove('drop'));
+    if (!d.moved) return;
+    dragJustEnded = true;
+    setTimeout(() => { dragJustEnded = false; }, 300);
+    const col = document.elementFromPoint(e.clientX, e.clientY)?.closest('.col[data-prio]');
+    if (col && col.dataset.prio !== (t.prio || 'media')) t.prio = col.dataset.prio;
+    render();
+  };
+  card.addEventListener('pointerup', end);
+  card.addEventListener('pointercancel', end);
+  card.addEventListener('click', e => {
+    if (dragJustEnded) { e.preventDefault(); dragJustEnded = false; }
+  });
+}
 function renderPainel(list){
   const now = new Date();
   const board = document.createElement('div');
@@ -817,6 +869,7 @@ function renderPainel(list){
   [['alta','P1 Alta'], ['media','P2 Média'], ['baixa','P3 Baixa'], ['nenhuma','P4 Sem prioridade']].forEach(([p, l]) => {
     const col = document.createElement('div');
     col.className = 'col';
+    col.dataset.prio = p;
     const h = document.createElement('div');
     h.className = 'col-h';
     h.textContent = l;
@@ -834,6 +887,7 @@ function renderPainel(list){
         sp.textContent = t.text;
         sp.style.flex = '1';
         card.append(cb, sp);
+        bindDrag(card, t);
         col.appendChild(card);
       });
     board.appendChild(col);
