@@ -895,31 +895,31 @@ function bindDrag(card, t){
     if (dragJustEnded) { e.preventDefault(); dragJustEnded = false; }
   });
 }
-/* Painel: colunas por prioridade, por data ou por dia da semana */
-const PAINEL_DAY = [['hoje','Hoje'], ['amanha','Amanhã'], ['semana','Esta semana'], ['fds','Fim de semana'], ['data','Data específica']];
-function painelDayKey(t){ return t.rec === 'data' ? 'data' : (t.day || 'semana'); }
+/* Painel: colunas por prioridade, por data ou por dia (sempre os próximos 7 dias) */
+function dayWindowKey(t, now){
+  const d = dueDateOf(t, now);
+  if (!d) return null;
+  const today = todayStart(now);
+  const end = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 6);
+  return (d >= today && d <= end) ? ymd(d) : null;
+}
+function painelDayCols(now){
+  const today = todayStart(now);
+  const cols = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+    const k = ymd(d);
+    const nome = i === 0 ? 'Hoje' : i === 1 ? 'Amanhã' : WEEKDAYS[d.getDay()];
+    cols.push([k, nome + ' · ' + String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'), t => dayWindowKey(t, now) === k]);
+  }
+  cols.push(['fora', 'Fora dos próximos 7 dias', t => !dayWindowKey(t, now)]);
+  return cols;
+}
+/* Arrastar para um dia da janela muda a data; a coluna "fora" não muda nada */
 function applyDropDay(t, key){
-  if (key === 'data') return;
-  if (t.rec === 'data') t.rec = 'nenhuma';
-  t.day = key;
-}
-const PAINEL_DATA = [['atrasada','Atrasadas'], ['hoje','Hoje'], ['amanha','Amanhã'], ['semana','Próximos 7 dias'], ['depois','Depois'], ['sem','Sem data']];
-function painelDateKey(t, now){
-  const due = dueDateOf(t, now);
-  if (!due) return 'sem';
-  if (isOverdue(t, now)) return 'atrasada';
-  const diff = Math.round((due - todayStart(now)) / 86400000);
-  if (diff <= 0) return 'hoje';
-  if (diff === 1) return 'amanha';
-  if (diff <= 7) return 'semana';
-  return 'depois';
-}
-/* Arrastar para Hoje, Amanhã ou Sem data muda a data; as outras colunas não mudam */
-function applyDropDate(t, key){
-  const today = todayStart(new Date());
-  if (key === 'hoje') { t.rec = 'data'; t.date = ymd(today); }
-  else if (key === 'amanha') { t.rec = 'data'; t.date = ymd(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1)); }
-  else if (key === 'sem') { t.rec = 'nenhuma'; t.date = null; t.day = 'semana'; }
+  if (key === 'fora') return;
+  t.rec = 'data';
+  t.date = key;
 }
 function renderPainel(list){
   const now = new Date();
@@ -937,7 +937,7 @@ function renderPainel(list){
   const cols = painelBy === 'data'
     ? PAINEL_DATA.map(([k, l]) => [k, l, t => painelDateKey(t, now) === k])
     : painelBy === 'dia'
-    ? PAINEL_DAY.map(([k, l]) => [k, l, t => painelDayKey(t) === k])
+    ? painelDayCols(now)
     : [['alta','P1 Alta'], ['media','P2 Média'], ['baixa','P3 Baixa'], ['nenhuma','P4 Sem prioridade']]
         .map(([k, l]) => [k, l, t => (t.prio || 'media') === k]);
 
