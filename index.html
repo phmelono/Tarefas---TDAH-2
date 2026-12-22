@@ -206,6 +206,9 @@ input,textarea,select{font-size:16px!important}
 .cab,.cab-simple{font-weight:700;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:2px solid var(--edge);margin-top:14px;padding:14px 8px 6px;display:flex;align-items:center;gap:8px}
 .cab-simple{justify-content:center}
 .subs{flex-basis:100%;display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.subs-view{margin:6px 0 0}
+.subs-view .sub{gap:8px;font-size:.9rem;cursor:pointer}
+.subs-view .check{margin:0}
 .sub{display:flex;gap:8px;align-items:center;font-size:.92rem}
 .sub.done span{opacity:.4;text-decoration:line-through}
 .sub-input{width:100%}
@@ -1245,6 +1248,25 @@ function dueText(d, now){
   if (diff === 1) return 'Amanhã';
   return d.getDate() + ' ' + MES_CURTO[d.getMonth()];
 }
+/* Subtarefas visíveis na lista, sem precisar abrir a engrenagem */
+function subsView(t){
+  const box = document.createElement('div');
+  box.className = 'subs subs-view';
+  t.subs.forEach(sub => {
+    const r = document.createElement('label');
+    r.className = 'sub' + (sub.done ? ' done' : '');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.className = 'check';
+    cb.checked = !!sub.done;
+    cb.addEventListener('change', () => { sub.done = cb.checked; render(); });
+    const sp = document.createElement('span');
+    sp.textContent = sub.text;
+    r.append(cb, sp);
+    box.appendChild(r);
+  });
+  return box;
+}
 function makeItem(t){
   if (t.tipo === 'cabecalho') return headerItem(t);
   const now = new Date();
@@ -1269,6 +1291,7 @@ function makeItem(t){
   title.title = 'Clique duas vezes para editar';
   title.addEventListener('dblclick', () => startEdit(t, title));
   body.appendChild(title);
+  if ((t.subs || []).length) body.appendChild(subsView(t));
 
   const meta = document.createElement('div');
   meta.className = 'meta';
