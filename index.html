@@ -275,6 +275,49 @@ input,textarea,select{font-size:16px!important}
   #captura .row button{min-height:44px}
   .task{gap:10px;padding:10px 6px 10px 12px;margin:0}
 }
+
+/* Melhorias do laudo: Hoje, rotina, hábitos, notas, telas cheias */
+.hoje-bar{border:1px solid var(--edge);border-radius:10px;padding:10px 12px;margin:8px 0 12px;background:var(--card)}
+.hoje-resumo{margin:0 0 8px;font-size:.9rem}
+.hoje-resumo.over{color:#c2578a;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.pill{border:1px solid var(--edge);background:var(--bg);border-radius:999px;padding:5px 11px;font-size:.85rem;color:var(--text);box-shadow:none}
+.pill[aria-pressed="true"]{background:var(--text);color:var(--card);border-color:var(--text)}
+.bar-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.rotina{margin:6px 0 12px}
+.rot-h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.92rem;margin-bottom:4px}
+.rot-row,.plano-row,.habit-row,.nota{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--soft);font-size:.92rem}
+.rot-hora{font-variant-numeric:tabular-nums;color:var(--muted);min-width:48px}
+.rot-form{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.plano{border:1px dashed var(--edge);border-radius:10px;padding:10px 12px;margin:0 0 12px}
+.plano-row{flex-wrap:wrap;justify-content:space-between}
+.plano-row .acts{display:flex;gap:6px;flex-wrap:wrap}
+.plano-row button{font-size:.8rem;padding:4px 9px}
+.habit-row .txt,.nota .txt,.rot-row .txt,.plano-row .txt{flex:1;min-width:0}
+.nota{align-items:flex-start;white-space:pre-wrap}
+.streak{font-size:.8rem;color:var(--muted);white-space:nowrap}
+.playlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.playlist input{flex:1;min-width:200px}
+.tema-btn{font-size:.85rem;white-space:nowrap}
+.overlay{position:fixed;inset:0;background:var(--bg);z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
+.overlay[hidden]{display:none}
+.ov-card{width:100%;max-width:520px;display:flex;flex-direction:column;gap:14px;text-align:center;align-items:stretch}
+.ov-head{display:flex;justify-content:space-between;align-items:center}
+.ov-title{font-family:Georgia,serif;font-size:1.6rem;line-height:1.25}
+.ov-step{color:var(--muted);font-size:.95rem}
+.ov-time{font-size:3.6rem;font-weight:200;font-variant-numeric:tabular-nums}
+.ov-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.ov-card select{padding:8px;font-size:1rem}
+.breath{width:200px;height:200px;border-radius:50%;background:var(--accent);opacity:.35;margin:24px auto;animation:respira 10s ease-in-out infinite}
+@keyframes respira{0%,100%{transform:scale(.6)}40%,60%{transform:scale(1.25)}}
+@media (prefers-reduced-motion: reduce){.breath{animation:none;transform:scale(1)}}
+@media (max-width:899px){
+  .hoje-bar{padding:8px 10px;margin:6px 0 10px}
+  .hoje-bar .chips{margin:3px 0;gap:5px}
+  .pill{padding:4px 9px;font-size:.8rem}
+  .bar-btns{gap:5px}
+  .bar-btns .pill{padding:5px 9px}
+}
 </style>
 </head>
 <body data-auth="out">
@@ -311,12 +354,14 @@ input,textarea,select{font-size:16px!important}
       <button data-view="calendario" aria-pressed="false">Calendário</button>
       <button data-view="painel" aria-pressed="false">Painel</button>
       <button data-view="foco" aria-pressed="false">Foco</button>
+      <button data-view="habitos" aria-pressed="false">Hábitos</button>
+      <button data-view="notas" aria-pressed="false">Notas</button>
       <button data-view="tempo" aria-pressed="false">Tempo</button>
     </nav>
   <footer class="foot"><div class="row foot-row"><button id="exportBtn">Exportar tarefas</button><button id="logout" hidden>Sair</button><button id="notifBtn">Ativar avisos</button><button id="reloadBtn">Atualizar página</button></div></footer>
 </aside>
   <header class="top app-part"><div class="titlebar"><h1>Organizador</h1>
-    <nav class="modes" id="modes" aria-label="Modo"><button data-mode="normal" aria-pressed="true">Normal</button><button data-mode="simple" aria-pressed="false">Simples</button><button id="togSide" class="fbtn tog" aria-label="Mostrar ou esconder a barra lateral" title="Mostrar ou esconder a barra lateral">☰</button><button id="togTimer" class="fbtn tog" aria-label="Mostrar ou esconder o temporizador" title="Mostrar ou esconder o temporizador">⏱</button><button id="reloadTop" class="fbtn reload-top" aria-label="Atualizar página" title="Atualizar página">⟳</button></nav></div>
+    <nav class="modes" id="modes" aria-label="Modo"><button data-mode="normal" aria-pressed="true">Normal</button><button data-mode="simple" aria-pressed="false">Simples</button><button id="togSide" class="fbtn tog" aria-label="Mostrar ou esconder a barra lateral" title="Mostrar ou esconder a barra lateral">☰</button><button id="togTimer" class="fbtn tog" aria-label="Mostrar ou esconder o temporizador" title="Mostrar ou esconder o temporizador">⏱</button><button id="temaBtn" class="fbtn tema-btn" aria-label="Tema da tela" title="Tema da tela"></button><button id="reloadTop" class="fbtn reload-top" aria-label="Atualizar página" title="Atualizar página">⟳</button></nav></div>
 
   <p id="simpleTimer" class="simple-timer"></p>
 </header>
@@ -446,6 +491,7 @@ function periodKey(rec, d){
 }
 function setDone(t, val){
   t.done = val;
+  t.feitaEm = val ? ymd(new Date()) : null;
   t.lastDone = val ? periodKey(t.rec, new Date()) : null;
 }
 /* Tarefa recorrente volta a ficar pendente quando começa um novo dia, semana ou mês */
@@ -648,6 +694,21 @@ function initAuth(){
   setInterval(() => pullAll(), 30000);
 }
 
+const DIA_KEY = 'organizador-dia';
+const ROT_KEY = 'organizador-rotina';
+const HAB_KEY = 'organizador-habitos';
+const NOT_KEY = 'organizador-notas';
+const TEMA_KEY = 'organizador-tema';
+const PLAY_KEY = 'organizador-playlist';
+const REPETIDAS = ['diaria','semanal','mensal','cada','dias'];
+let hojeModo = null;      // 'planejar' | 'encerrar' | null
+let rotinaForm = false;
+let overlayMode = null;   // 'foco' | 'respira' | null
+let overlayTimer = null;
+let ovSel = null;
+let ovRefs = null;
+let ovKey = '';
+let breathLeft = 0;
 const UI_KEY = 'organizador-tela';
 let scrollReady = false;
 window.addEventListener('scroll', () => { clearTimeout(window._scrollT); window._scrollT = setTimeout(saveUi, 150); }, {passive: true});
@@ -676,7 +737,18 @@ function syncPressed(){
 let undoStack = [];
 let lastSnap = null;
 function snapOf(){ return JSON.stringify(tasks.map(({segundos, pomodoros, ...r}) => r)); }
+const lastTaskKey = new Map();
+function taskKey(t){ const {segundos, pomodoros, tocada, feitaEm, ...r} = t; return JSON.stringify(r); }
+function stampChanges(){
+  const iso = new Date().toISOString();
+  tasks.forEach(t => {
+    const k = taskKey(t);
+    if (lastTaskKey.has(t.id) && lastTaskKey.get(t.id) !== k) t.tocada = iso;
+    lastTaskKey.set(t.id, k);
+  });
+}
 function trackHistory(){
+  stampChanges();
   const now = snapOf();
   if (lastSnap !== null && now !== lastSnap) {
     undoStack.push(lastSnap);
@@ -727,7 +799,7 @@ function completeFocusBlock(){
 
 /* ---------- Tema por área ---------- */
 function applyArea(a){
-  const dark = darkQuery.matches;
+  const dark = isDark();
   // No modo simples, as cores ficam sempre as de "Todas"
   const key = document.body.classList.contains('simple') ? 'todas' : a;
   const c = AREA_THEME[key][dark ? 'dark' : 'light'];
@@ -799,6 +871,8 @@ function renderList(){
   if (document.body.classList.contains('simple')) { renderSimple(list); return; }
 
   if (view === 'foco') { renderFocus(list); return; }
+  if (view === 'habitos') { renderHabitos(list); return; }
+  if (view === 'notas') { renderNotas(list); return; }
   if (view === 'tempo') { renderReport(list); return; }
   if (view === 'hoje') { renderHoje(list); return; }
   if (view === 'breve') { renderBreve(list); return; }
@@ -838,13 +912,7 @@ function renderList(){
   if (done.length && showDone) done.forEach(t => list.appendChild(makeItem(t)));
 }
 
-function renderHoje(list){
-  const now = new Date();
-  const hoje = dk(todayStart(now));
-  const items = tasks.filter(t => inArea(t) && !t.done && t.tipo !== 'cabecalho' && !isHidden(t, now) && (isOverdue(t, now) || dk(dueDateOf(t, now)) === hoje));
-  if (!items.length) { list.appendChild(emptyMsg('Nada para hoje. Respire.')); return; }
-  sortPending(items).forEach(t => list.appendChild(makeItem(t)));
-}
+/* Visão Hoje: versão nova em "renderHoje" mais abaixo */
 
 function renderBreve(list){
   const now = new Date();
@@ -1066,6 +1134,7 @@ function renderFocus(list){
   btn.addEventListener('click', () => { setDone(t, true); render(); });
 
   list.append(h, meta, btn);
+  list.appendChild(playlistBox());
 }
 
 function emptyMsg(text){
@@ -1467,6 +1536,13 @@ function makeItem(t){
   if ((t.subs || []).length) addM('✔ ' + t.subs.filter(x => x.done).length + '/' + t.subs.length);
   if (t.lembrete) addM('🔔 ' + t.lembrete.replace('T', ' '));
   if (t.pomodoros) addM('🍅 ' + t.pomodoros);
+  if (t.estMin) addM('⏳ ' + fmtMin(t.estMin));
+  if (t.esforco) addM(t.esforco === 'pesada' ? 'esforço pesado' : 'esforço leve', 'mt-muted');
+  if (!t.done) {
+    const ref = t.tocada || t.criada;
+    const dias = ref ? Math.floor((now - new Date(ref)) / 86400000) : 0;
+    if (dias >= 3) addM('⏸ parada há ' + dias + ' dias · quebrar', 'late', () => { openTasks.add(t.id); render(); });
+  }
   if (!t.done) {
     const due = dueDateOf(t, now);
     if (due) addM(dueText(due, now), isOverdue(t, now) ? 'late' : '', el => openTaskDatePop(t, el));
@@ -1525,6 +1601,11 @@ function makeItem(t){
     }),
     dm, dt, dp, snooze, focusBtn
   );
+  const esf = select({'': 'Esforço: não definido', leve: 'Esforço leve', pesada: 'Esforço pesado'}, t.esforco || '', v => { t.esforco = v || null; render(); });
+  const est = document.createElement('input');
+  est.type = 'number'; est.min = 1; est.max = 1440; est.value = t.estMin || ''; est.placeholder = 'min estimados';
+  est.title = 'Minutos estimados'; est.setAttribute('aria-label', 'Minutos estimados'); est.style.width = '130px';
+  est.addEventListener('change', () => { t.estMin = parseInt(est.value, 10) || null; render(); });
   const labelInput = document.createElement('input');
   labelInput.type = 'text';
   labelInput.className = 'lbl-input';
@@ -1560,7 +1641,7 @@ function makeItem(t){
   desc.value = t.desc || '';
   desc.addEventListener('change', () => { t.desc = desc.value; render(); });
 
-  opts.append(labelInput, inter, lem, desc, subsBlock(t));
+  opts.append(esf, est, labelInput, inter, lem, desc, subsBlock(t));
   li.appendChild(opts);
 
   const gear = document.createElement('button');
@@ -1634,7 +1715,8 @@ function buildTask(q, base){
     labels: q.labels || [], hora: q.hora || null,
     lembrete, avisado: lembrete ? new Date(lembrete) < now : false,
     tipo: q.cabecalho ? 'cabecalho' : null, subs: [], desc: '',
-    lastDone: null, done: false, caixa: !q.area && !base.areaChosen
+    lastDone: null, done: false, caixa: !q.area && !base.areaChosen,
+    criada: now.toISOString(), tocada: null, feitaEm: null, esforco: null, estMin: null
   };
 }
 const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
@@ -1952,7 +2034,7 @@ $('tReset').addEventListener('click', () => {
   document.body.classList.toggle('simple', (u.mode || 'simple') === 'simple');
   document.body.classList.toggle('no-side', !!u.noSide);
   document.body.classList.toggle('no-timer', !!u.noTimer);
-  const VIEWS = ['prio','dia','hoje','breve','calendario','painel','foco','tempo'];
+  const VIEWS = ['prio','dia','hoje','breve','calendario','painel','foco','habitos','notas','tempo'];
   const AREAS = ['caixa','todas','prof','dp','pessoal'];
   if (VIEWS.includes(u.view)) view = u.view;
   if (AREAS.includes(u.area)) area = u.area;
@@ -2000,6 +2082,7 @@ function mostrarAviso(texto){
   setTimeout(() => p.remove(), 15000);
 }
 function checkReminders(){
+  if (focusOverlayOpen()) return;
   const now = Date.now();
   let changed = false;
   tasks.forEach(t => {
@@ -2015,6 +2098,356 @@ setInterval(checkReminders, 20000);
 applyMode(loadUi().mode || 'simple');
 initAuth();
 checkReminders();
+/* ===== Dia: energia, capacidade e 3 principais ===== */
+
+
+function mkEl(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function mkBtn(label, onClick, cls){ const b = mkEl('button', cls || '', label); b.addEventListener('click', onClick); return b; }
+function mkPill(label, pressed, onClick){ const b = mkBtn(label, onClick, 'pill'); b.setAttribute('aria-pressed', String(!!pressed)); return b; }
+function mkDel(onClick){ const b = mkEl('button', 'del', '✕'); b.setAttribute('aria-label', 'Apagar'); b.addEventListener('click', onClick); return b; }
+function jsonLoad(key, dflt){ try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? dflt : v; } catch(e){ return dflt; } }
+function jsonSave(key, v){ try { localStorage.setItem(key, JSON.stringify(v)); } catch(e){} }
+function addDays(d, n){ return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+function fmtMin(m){ m = Math.round(m || 0); if (!m) return '0min'; const h = Math.floor(m / 60), r = m % 60; return h ? h + 'h' + (r ? String(r).padStart(2,'0') : '') : r + 'min'; }
+
+function getDia(){
+  const hoje = dk(todayStart(new Date()));
+  const d = jsonLoad(DIA_KEY, {});
+  if (d.dia !== hoje) { d.dia = hoje; d.energia = null; }
+  return d;
+}
+function setDia(patch){ jsonSave(DIA_KEY, Object.assign(getDia(), patch)); render(); }
+
+function energyOrder(arr, nivel){
+  if (!nivel) return arr;
+  const rank = t => nivel === 'baixa' ? (t.esforco === 'pesada' ? 2 : 0) : nivel === 'alta' ? (t.esforco === 'pesada' ? 0 : 1) : 0;
+  return arr.map((t, i) => ({t, i, r: rank(t)})).sort((a, b) => a.r - b.r || a.i - b.i).map(x => x.t);
+}
+
+/* ===== Tema: auto, claro ou escuro ===== */
+function getTema(){ return localStorage.getItem(TEMA_KEY) || 'auto'; }
+function isDark(){ const m = getTema(); return m === 'escuro' || (m === 'auto' && darkQuery.matches); }
+function renderTemaBtn(){
+  const b = $('temaBtn'); if (!b) return;
+  const m = getTema();
+  b.textContent = m === 'auto' ? 'Auto' : m === 'claro' ? 'Claro' : 'Escuro';
+}
+$('temaBtn').addEventListener('click', () => {
+  const ordem = ['auto', 'claro', 'escuro'];
+  localStorage.setItem(TEMA_KEY, ordem[(ordem.indexOf(getTema()) + 1) % 3]);
+  renderTemaBtn();
+  applyArea(area);
+});
+
+/* ===== Rotina: blocos por dia da semana (neste aparelho) ===== */
+function loadRot(){ return jsonLoad(ROT_KEY, []); }
+function rotinaSection(now){
+  const wrap = mkEl('div', 'rotina');
+  const head = mkEl('div', 'rot-h');
+  head.append(mkEl('strong', '', 'Rotina de hoje'), mkBtn(rotinaForm ? 'Fechar' : '+ bloco', () => { rotinaForm = !rotinaForm; render(); }, 'pill'));
+  wrap.appendChild(head);
+  const blocos = loadRot().filter(b => (b.dias || []).includes(now.getDay())).sort((a, b) => a.hora < b.hora ? -1 : 1);
+  if (!blocos.length) wrap.appendChild(mkEl('p', 'muted', 'Nenhum bloco de rotina para hoje. Crie blocos de estudo, trabalho, descanso ou exercício.'));
+  blocos.forEach(b => {
+    const row = mkEl('div', 'rot-row');
+    row.append(mkEl('span', 'rot-hora', b.hora), mkEl('span', 'txt', b.titulo), mkDel(() => { jsonSave(ROT_KEY, loadRot().filter(x => x.id !== b.id)); render(); }));
+    wrap.appendChild(row);
+  });
+  if (rotinaForm) {
+    const f = mkEl('div', 'rot-form');
+    const hora = document.createElement('input'); hora.type = 'time'; hora.value = '09:00'; hora.setAttribute('aria-label', 'Horário');
+    const tit = document.createElement('input'); tit.type = 'text'; tit.placeholder = 'Ex.: Correções, Estudo, Caminhada'; tit.setAttribute('aria-label', 'Nome do bloco');
+    let dias = [1, 2, 3, 4, 5];
+    const dp = dayPicker(dias, v => { dias = v; });
+    f.append(hora, tit, dp, mkBtn('Salvar bloco', () => {
+      if (!tit.value.trim() || !dias.length) return;
+      jsonSave(ROT_KEY, [...loadRot(), {id: uid(), hora: hora.value || '09:00', titulo: tit.value.trim(), dias}]);
+      rotinaForm = false; render();
+    }, 'primary'));
+    wrap.appendChild(f);
+  }
+  return wrap;
+}
+
+/* ===== Planejar e encerrar o dia ===== */
+function moveTo(t, when){
+  if (REPETIDAS.includes(t.rec)) return false;
+  if (t.rec === 'data') t.rec = 'nenhuma';
+  t.day = when;
+  return true;
+}
+function planoRow(t, paraHoje){
+  const row = mkEl('div', 'plano-row');
+  row.appendChild(mkEl('span', 'txt', t.text));
+  const acts = mkEl('div', 'acts');
+  if (REPETIDAS.includes(t.rec)) acts.appendChild(mkEl('span', 'muted', 'Repetida: não muda de dia'));
+  else {
+    if (paraHoje) acts.appendChild(mkBtn('Para hoje', () => { moveTo(t, 'hoje'); render(); }));
+    acts.appendChild(mkBtn('Para amanhã', () => { moveTo(t, 'amanha'); render(); }));
+  }
+  row.appendChild(acts);
+  return row;
+}
+function planoPanel(now, pendentesHoje){
+  const box = mkEl('div', 'plano');
+  if (hojeModo === 'planejar') {
+    box.appendChild(mkEl('strong', '', 'Planejar o dia'));
+    const atrasadas = tasks.filter(t => inArea(t) && !t.done && t.tipo !== 'cabecalho' && isOverdue(t, now));
+    if (!atrasadas.length) box.appendChild(mkEl('p', 'muted', 'Nenhuma tarefa atrasada. Escolha o que entra hoje.'));
+    atrasadas.forEach(t => box.appendChild(planoRow(t, true)));
+  } else if (hojeModo === 'encerrar') {
+    const feitas = tasks.filter(t => inArea(t) && t.done && t.feitaEm === dk(todayStart(now))).length;
+    box.appendChild(mkEl('strong', '', 'Encerrar o dia'));
+    box.appendChild(mkEl('p', 'muted', 'Concluídas hoje: ' + feitas + '. O que sobrou pode ir para amanhã com um toque.'));
+    pendentesHoje.forEach(t => box.appendChild(planoRow(t, false)));
+    if (pendentesHoje.some(t => !REPETIDAS.includes(t.rec))) {
+      box.appendChild(mkBtn('Mover tudo para amanhã', () => {
+        pendentesHoje.forEach(t => moveTo(t, 'amanha'));
+        hojeModo = null; render();
+      }, 'primary'));
+    }
+  }
+  return box;
+}
+
+/* ===== Visão Hoje ===== */
+function renderHoje(list){
+  const now = new Date();
+  const hojeKey = dk(todayStart(now));
+  const dia = getDia();
+  const items = tasks.filter(t => inArea(t) && !t.done && t.tipo !== 'cabecalho' && !isHidden(t, now) && (isOverdue(t, now) || dk(dueDateOf(t, now)) === hojeKey));
+  const feitas = tasks.filter(t => inArea(t) && t.done && t.feitaEm === hojeKey).length;
+  const est = items.reduce((s, t) => s + (t.estMin || 0), 0);
+  const cap = dia.capacidade || 360;
+
+  const bar = mkEl('div', 'hoje-bar');
+  bar.appendChild(mkEl('p', 'hoje-resumo' + (est > cap ? ' over' : ''),
+    'Concluídas hoje: ' + feitas + ' · Estimado: ' + fmtMin(est) + ' de ' + fmtMin(cap) + (est > cap ? ' — passou da sua capacidade' : '')));
+
+  const energia = mkEl('div', 'chips');
+  energia.appendChild(mkEl('span', 'muted', 'Energia hoje:'));
+  [['alta', 'Alta'], ['media', 'Média'], ['baixa', 'Baixa']].forEach(([v, l]) =>
+    energia.appendChild(mkPill(l, dia.energia === v, () => setDia({energia: dia.energia === v ? null : v}))));
+  bar.appendChild(energia);
+
+  const ctrl = mkEl('div', 'chips');
+  const capIn = document.createElement('input');
+  capIn.type = 'number'; capIn.min = 30; capIn.max = 1440; capIn.value = cap; capIn.style.width = '90px';
+  capIn.setAttribute('aria-label', 'Capacidade do dia em minutos'); capIn.title = 'Minutos disponíveis hoje';
+  capIn.addEventListener('change', () => setDia({capacidade: Math.max(30, parseInt(capIn.value, 10) || 360)}));
+  ctrl.append(mkEl('span', 'muted', 'Capacidade (min):'), capIn, mkPill('Só as 3 principais', dia.top3 !== false, () => setDia({top3: dia.top3 === false})));
+  bar.appendChild(ctrl);
+
+  const btns = mkEl('div', 'bar-btns');
+  btns.append(
+    mkBtn('Modo foco', () => openFocusOverlay(), 'pill'),
+    mkBtn('Pausa de 2 min', () => openBreathOverlay(), 'pill'),
+    mkBtn(hojeModo === 'planejar' ? 'Fechar planejamento' : 'Planejar o dia', () => { hojeModo = hojeModo === 'planejar' ? null : 'planejar'; render(); }, 'pill'),
+    mkBtn(hojeModo === 'encerrar' ? 'Fechar encerramento' : 'Encerrar o dia', () => { hojeModo = hojeModo === 'encerrar' ? null : 'encerrar'; render(); }, 'pill')
+  );
+  bar.appendChild(btns);
+  list.appendChild(bar);
+
+  list.appendChild(rotinaSection(now));
+  if (hojeModo) list.appendChild(planoPanel(now, items));
+
+  if (!items.length) { list.appendChild(emptyMsg('Nada para hoje. Respire.')); return; }
+  const sorted = energyOrder(sortPending(items), dia.energia);
+  const top3 = dia.top3 !== false;
+  if (top3) list.appendChild(mkEl('p', 'muted', 'As 3 principais de hoje. O resto fica escondido até você concluir uma.'));
+  (top3 ? sorted.slice(0, 3) : sorted).forEach(t => list.appendChild(makeItem(t)));
+  if (top3 && sorted.length > 3) list.appendChild(mkBtn('Ver mais ' + (sorted.length - 3) + ' tarefas', () => setDia({top3: false}), 'pill'));
+}
+
+/* ===== Hábitos ===== */
+function loadHab(){ return jsonLoad(HAB_KEY, []); }
+function streakOf(h, now){
+  const feitos = new Set(h.feitos || []);
+  let d = todayStart(now);
+  if (!feitos.has(dk(d))) d = addDays(d, -1);
+  let n = 0;
+  while (feitos.has(dk(d))) { n++; d = addDays(d, -1); }
+  return n;
+}
+function renderHabitos(list){
+  const now = new Date();
+  const hoje = dk(todayStart(now));
+  const form = mkEl('div', 'row');
+  const inp = document.createElement('input');
+  inp.type = 'text'; inp.placeholder = 'Ex.: beber água, 10 min de caminhada'; inp.style.flex = '1'; inp.setAttribute('aria-label', 'Novo hábito');
+  form.append(inp, mkBtn('Adicionar hábito', () => {
+    if (!inp.value.trim()) return;
+    jsonSave(HAB_KEY, [...loadHab(), {id: uid(), nome: inp.value.trim(), feitos: []}]);
+    render();
+  }, 'primary'));
+  list.appendChild(form);
+  list.appendChild(mkEl('p', 'muted', 'Marque com um toque. Os dias seguidos contam até hoje.'));
+  const habs = loadHab();
+  if (!habs.length) { list.appendChild(emptyMsg('Nenhum hábito ainda.')); return; }
+  habs.forEach(h => {
+    const row = mkEl('div', 'habit-row');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.className = 'check'; cb.checked = (h.feitos || []).includes(hoje);
+    cb.setAttribute('aria-label', 'Feito hoje: ' + h.nome);
+    cb.addEventListener('change', () => {
+      const all = loadHab();
+      const x = all.find(y => y.id === h.id); if (!x) return;
+      x.feitos = x.feitos || [];
+      if (cb.checked) { if (!x.feitos.includes(hoje)) x.feitos.push(hoje); }
+      else x.feitos = x.feitos.filter(d => d !== hoje);
+      jsonSave(HAB_KEY, all); render();
+    });
+    const n = streakOf(h, now);
+    row.append(cb, mkEl('span', 'txt', h.nome),
+      mkEl('span', 'streak', n ? n + (n === 1 ? ' dia seguido' : ' dias seguidos') : 'começar hoje'),
+      mkDel(() => { jsonSave(HAB_KEY, loadHab().filter(y => y.id !== h.id)); render(); }));
+    list.appendChild(row);
+  });
+}
+
+/* ===== Notas rápidas (neste aparelho) ===== */
+function loadNot(){ return jsonLoad(NOT_KEY, []); }
+function renderNotas(list){
+  const ta = document.createElement('textarea');
+  ta.rows = 3;
+  ta.placeholder = 'Anote o que não pode esquecer: onde estão as provas, um número, um lembrete sem data';
+  ta.setAttribute('aria-label', 'Nova nota');
+  list.appendChild(ta);
+  list.appendChild(mkBtn('Guardar nota', () => {
+    if (!ta.value.trim()) return;
+    jsonSave(NOT_KEY, [{id: uid(), texto: ta.value.trim(), criada: new Date().toISOString()}, ...loadNot()]);
+    render();
+  }, 'primary'));
+  list.appendChild(mkEl('p', 'muted', 'Notas ficam neste aparelho e não entram no sincronismo das tarefas.'));
+  const notas = loadNot();
+  if (!notas.length) { list.appendChild(emptyMsg('Nenhuma nota ainda.')); return; }
+  notas.forEach(n => {
+    const d = new Date(n.criada);
+    const row = mkEl('div', 'nota');
+    row.append(mkEl('div', 'txt', n.texto),
+      mkEl('span', 'streak', String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth() + 1).padStart(2,'0')),
+      mkDel(() => { jsonSave(NOT_KEY, loadNot().filter(x => x.id !== n.id)); render(); }));
+    list.appendChild(row);
+  });
+}
+
+/* ===== Playlist de foco (link opcional) ===== */
+function playlistBox(){
+  const box = mkEl('div', 'playlist');
+  const inp = document.createElement('input');
+  inp.type = 'url'; inp.placeholder = 'Link da sua playlist de foco (opcional)';
+  inp.value = localStorage.getItem(PLAY_KEY) || '';
+  inp.setAttribute('aria-label', 'Link da playlist de foco');
+  inp.addEventListener('change', () => { localStorage.setItem(PLAY_KEY, inp.value.trim()); render(); });
+  box.append(inp,
+    mkBtn('Abrir playlist', () => { const u = (localStorage.getItem(PLAY_KEY) || '').trim(); if (u) window.open(u, '_blank', 'noopener'); }, 'pill'),
+    mkBtn('Modo foco', () => openFocusOverlay(), 'pill'));
+  return box;
+}
+
+/* ===== Telas cheias: modo foco e pausa de respiração ===== */
+function focusOverlayOpen(){ return overlayMode === 'foco'; }
+function closeOverlay(){
+  overlayMode = null;
+  clearInterval(overlayTimer); overlayTimer = null;
+  const ov = $('overlay'); ov.hidden = true; ov.innerHTML = '';
+  ovRefs = null; ovKey = '';
+  render();
+}
+function focusCandidates(){
+  const now = new Date();
+  return sortPending(tasks.filter(t => inArea(t) && !t.done && t.tipo !== 'cabecalho' && !isHidden(t, now)));
+}
+function ovTask(){ return tasks.find(x => x.id === ovSel) || null; }
+function openFocusOverlay(){
+  overlayMode = 'foco';
+  const ov = $('overlay'); ov.hidden = false;
+  const head = mkEl('div', 'ov-head');
+  head.append(mkEl('strong', '', 'Modo foco'), mkBtn('Sair', () => closeOverlay(), 'pill'));
+  const sel = document.createElement('select');
+  sel.setAttribute('aria-label', 'Tarefa em foco');
+  sel.addEventListener('change', () => { ovSel = sel.value; updateFocusOverlay(); });
+  const tt = mkEl('div', 'ov-title');
+  const step = mkEl('div', 'ov-step');
+  const time = mkEl('div', 'ov-time');
+  const msg = mkEl('p', 'muted', '');
+  const bp = mkBtn('Pausar', () => { timerId ? pauseTimer() : startTimer(); updateFocusOverlay(); }, 'pill');
+  const btns = mkEl('div', 'ov-btns');
+  btns.append(
+    mkBtn('Começar 2 min', () => {
+      const t = ovTask(); if (!t) return;
+      if (timerId) stopTimer();
+      focusId = t.id; onBreak = false; secs = 120;
+      showTimer(); startTimer(); render(); updateFocusOverlay();
+    }, 'primary'),
+    mkBtn('Pomodoro 25 min', () => { const t = ovTask(); if (t) startFocusOn(t); updateFocusOverlay(); }, 'pill'),
+    bp,
+    mkBtn('Próximo passo feito', () => {
+      const t = ovTask(); const s = t && (t.subs || []).find(x => !x.done);
+      if (s) { s.done = true; render(); }
+      updateFocusOverlay();
+    }, 'pill'),
+    mkBtn('Concluí', () => {
+      const t = ovTask(); if (!t) return;
+      setDone(t, true);
+      if (focusId === t.id) { stopTimer(); focusId = null; onBreak = false; secs = 25 * 60; showTimer(); }
+      ovSel = null; ovKey = ''; render(); updateFocusOverlay();
+    }, 'pill')
+  );
+  const card = mkEl('div', 'ov-card');
+  card.append(head, sel, tt, step, time, msg, btns);
+  ov.innerHTML = '';
+  ov.appendChild(card);
+  ovRefs = {sel, tt, step, time, msg, bp};
+  ovKey = '';
+  clearInterval(overlayTimer);
+  overlayTimer = setInterval(updateFocusOverlay, 1000);
+  updateFocusOverlay();
+}
+function updateFocusOverlay(){
+  if (overlayMode !== 'foco' || !ovRefs) return;
+  const cands = focusCandidates();
+  const key = cands.map(t => t.id).join(',');
+  if (key !== ovKey) {
+    ovKey = key;
+    ovRefs.sel.innerHTML = '';
+    cands.forEach(t => { const o = document.createElement('option'); o.value = t.id; o.textContent = t.text; ovRefs.sel.appendChild(o); });
+  }
+  if (!ovSel || !cands.find(t => t.id === ovSel)) {
+    ovSel = focusId && cands.find(t => t.id === focusId) ? focusId : (cands[0] ? cands[0].id : null);
+  }
+  ovRefs.sel.value = ovSel || '';
+  const t = ovTask();
+  ovRefs.tt.textContent = t ? t.text : 'Nada pendente nesta área. Respire.';
+  const s = t && (t.subs || []).find(x => !x.done);
+  ovRefs.step.textContent = s ? 'Próximo passo: ' + s.text : (t ? 'Sem passos definidos. Se estiver grande, abra a engrenagem e quebre em passos.' : '');
+  ovRefs.time.textContent = (onBreak ? 'Pausa · ' : '') + fmt(secs);
+  ovRefs.msg.textContent = t && focusId === t.id ? (timerId ? 'Em andamento.' : 'Pausado.') : (t ? 'Escolha "Começar 2 min" ou "Pomodoro 25 min".' : '');
+  ovRefs.bp.textContent = timerId ? 'Pausar' : 'Continuar';
+}
+function openBreathOverlay(){
+  overlayMode = 'respira';
+  const ov = $('overlay'); ov.hidden = false;
+  const head = mkEl('div', 'ov-head');
+  head.append(mkEl('strong', '', 'Pausa de respiração'), mkBtn('Sair', () => closeOverlay(), 'pill'));
+  const time = mkEl('div', 'ov-time', '02:00');
+  const card = mkEl('div', 'ov-card');
+  card.append(head, mkEl('div', 'breath'), mkEl('div', 'ov-title', 'Inspire devagar… solte ainda mais devagar.'), time);
+  ov.innerHTML = '';
+  ov.appendChild(card);
+  breathLeft = 120;
+  clearInterval(overlayTimer);
+  overlayTimer = setInterval(() => {
+    breathLeft--;
+    time.textContent = fmt(Math.max(0, breathLeft));
+    if (breathLeft <= 0) closeOverlay();
+  }, 1000);
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && overlayMode) closeOverlay(); });
+
+renderTemaBtn();
+
 </script>
+<div id="overlay" class="overlay" hidden></div>
 </body>
 </html>
